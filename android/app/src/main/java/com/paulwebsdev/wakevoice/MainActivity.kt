@@ -241,6 +241,18 @@ private fun DeviceReadinessCard() {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text("Device readiness", style = MaterialTheme.typography.titleMedium)
+            var mathChallenge by remember { mutableStateOf(context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE).getBoolean("math_challenge_enabled", false)) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text("Wake-up maths challenge", style = MaterialTheme.typography.bodyMedium)
+                    Text("Require a correct answer before dismissing a ringing alarm.", style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = mathChallenge, onCheckedChange = {
+                    mathChallenge = it
+                    context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE)
+                        .edit().putBoolean("math_challenge_enabled", it).apply()
+                })
+            }
             Text(if (allReady) "Core alarm permissions look ready." else "Check these settings so alarms can alert correctly.",
                 style = MaterialTheme.typography.bodySmall)
             ReadinessLine("Notifications", notificationsAllowed, if (notificationsAllowed) "Allowed" else "Not allowed")
