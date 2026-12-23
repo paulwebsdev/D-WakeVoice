@@ -1,0 +1,53 @@
+name: Signed Android release
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: wakevoice-signed-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      WAKEVOICE_KEYSTORE_PATH: ${{ runner.temp }}/wakevoice-release.jks
+      WAKEVOICE_KEYSTORE_PASSWORD: ${{ secrets.WAKEVOICE_KEYSTORE_PASSWORD }}
+      WAKEVOICE_KEY_ALIAS: ${{ secrets.WAKEVOICE_KEY_ALIAS }}
+      WAKEVOICE_KEY_PASSWORD: ${{ secrets.WAKEVOICE_KEY_PASSWORD }}
+      WAKEVOICE_KEYSTORE_BASE64: ${{ secrets.WAKEVOICE_KEYSTORE_BASE64 }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Validate signing secrets
+        shell: bash
+        run: |
+          for name in WAKEVOICE_KEYSTORE_BASE64 WAKEVOICE_KEYSTORE_PASSWORD WAKEVOICE_KEY_ALIAS WAKEVOICE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          echo "$WAKEVOICE_KEYSTORE_BASE64" | base64 --decode > "$WAKEVOICE_KEYSTORE_PATH"
+          test -s "$WAKEVOICE_KEYSTORE_PATH"
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest
+        working-directory: android
+      - name: Build signed release APK
+        run: gradle :app:assembleRelease
+        working-directory: android
+      - name: Upload signed release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wakevoice-signed-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
