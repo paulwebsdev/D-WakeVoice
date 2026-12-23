@@ -99,3 +99,9 @@ The manually triggered workflow `.github/workflows/android-release.yml` builds a
 - `WAKEVOICE_KEY_PASSWORD`: signing key password.
 
 Keep a secure offline copy of the keystore and passwords. Losing the signing key can prevent future updates from being accepted under the same app identity. Do not commit the keystore or passwords.
+
+
+## Local data controls
+- [x] Add a Clear local data action for Android alarms, app-private voice recordings, alarm history and preferences.
+- [x] Warn users to export an alarm backup before clearing local data.
+- [ ] Verify deletion removes all voice-note files and cancels all pending alarm PendingIntents on device.
