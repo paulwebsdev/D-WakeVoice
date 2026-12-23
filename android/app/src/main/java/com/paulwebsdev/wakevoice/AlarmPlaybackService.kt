@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.Ringtone
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -17,6 +18,8 @@ class AlarmPlaybackService : Service() {
     private var message: String = "Wake up!"
     private var alarmId: Int = -1
     private var soundEnabled: Boolean = true
+    private var ringtoneUri: String? = null
+    private var snoozeMinutes: Int = 5
     private var wakeLock: PowerManager.WakeLock? = null
     private val channelId = "wakevoice_alarm_playback"
 
@@ -30,6 +33,8 @@ class AlarmPlaybackService : Service() {
         message = intent?.getStringExtra(EXTRA_MESSAGE) ?: message
         alarmId = intent?.getIntExtra(EXTRA_ALARM_ID, -1) ?: -1
         soundEnabled = intent?.getBooleanExtra(EXTRA_SOUND_ENABLED, true) ?: true
+        ringtoneUri = intent?.getStringExtra(EXTRA_RINGTONE_URI)
+        snoozeMinutes = (intent?.getIntExtra(EXTRA_SNOOZE_MINUTES, 5) ?: 5).coerceIn(1, 30)
         startForeground(NOTIFICATION_ID, buildNotification())
         acquireWakeLock()
         showAlarmScreen()
@@ -58,6 +63,7 @@ class AlarmPlaybackService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val screen = PendingIntent.getActivity(this, 9003,
             Intent(this, RingingActivity::class.java).putExtra(EXTRA_MESSAGE, message)
+                .putExtra(EXTRA_SNOOZE_MINUTES, snoozeMinutes)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channelId)
@@ -66,17 +72,19 @@ class AlarmPlaybackService : Service() {
             .setContentTitle("WakeVoice alarm").setContentText(message.take(120))
             .setCategory(Notification.CATEGORY_ALARM).setOngoing(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setFullScreenIntent(screen, true)
-            .addAction(android.R.drawable.ic_media_pause, "Snooze 5 min", snooze)
+            .addAction(android.R.drawable.ic_media_pause, "Snooze $snoozeMinutes min", snooze)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", stop).build()
     }
 
     private fun showAlarmScreen() {
         runCatching { startActivity(Intent(this, RingingActivity::class.java).putExtra(EXTRA_MESSAGE, message)
+            .putExtra(EXTRA_SNOOZE_MINUTES, snoozeMinutes)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }
     }
 
     private fun startRingtone() {
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val uri = ringtoneUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         runCatching {
             ringtone = RingtoneManager.getRingtone(applicationContext, uri)?.also {
@@ -96,7 +104,7 @@ class AlarmPlaybackService : Service() {
                 engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) = Unit
                     override fun onDone(utteranceId: String?) {
-                        if (tts === engine && !isFinishing()) engine.speak(message, TextToSpeech.QUEUE_ADD, null, "wakevoice-again")
+                        if (tts === engine) engine.speak(message, TextToSpeech.QUEUE_ADD, null, "wakevoice-again")
                     }
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) { }
@@ -107,19 +115,19 @@ class AlarmPlaybackService : Service() {
         }
     }
 
-    private fun isFinishing() = tts == null
-
     private fun scheduleSnooze() {
         val next = Intent(this, AlarmPlaybackService::class.java).apply {
             action = ACTION_START
             putExtra(EXTRA_MESSAGE, message)
             putExtra(EXTRA_ALARM_ID, alarmId)
             putExtra(EXTRA_SOUND_ENABLED, soundEnabled)
+            putExtra(EXTRA_RINGTONE_URI, ringtoneUri)
+            putExtra(EXTRA_SNOOZE_MINUTES, snoozeMinutes)
         }
         val pending = PendingIntent.getForegroundService(this, 9010, next,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val triggerAt = System.currentTimeMillis() + 5 * 60 * 1000L
+        val triggerAt = System.currentTimeMillis() + snoozeMinutes * 60 * 1000L
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms())
                 manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
@@ -134,8 +142,7 @@ class AlarmPlaybackService : Service() {
             if (wakeLock?.isHeld != true) {
                 val power = getSystemService(Context.POWER_SERVICE) as PowerManager
                 wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WakeVoice:AlarmPlayback").apply {
-                    setReferenceCounted(false)
-                    acquire(10 * 60 * 1000L)
+                    setReferenceCounted(false); acquire(10 * 60 * 1000L)
                 }
             }
         }
@@ -161,16 +168,19 @@ class AlarmPlaybackService : Service() {
         const val EXTRA_MESSAGE = "spoken_message"
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_SOUND_ENABLED = "sound_enabled"
+        const val EXTRA_RINGTONE_URI = "ringtone_uri"
+        const val EXTRA_SNOOZE_MINUTES = "snooze_minutes"
         const val ACTION_START = "com.paulwebsdev.wakevoice.START_ALARM"
         const val ACTION_STOP = "com.paulwebsdev.wakevoice.STOP_ALARM"
         const val ACTION_SNOOZE = "com.paulwebsdev.wakevoice.SNOOZE_ALARM"
         private const val NOTIFICATION_ID = 4102
-        fun start(context: Context, message: String, alarmId: Int = -1, soundEnabled: Boolean = true) {
+        fun start(context: Context, message: String, alarmId: Int = -1, soundEnabled: Boolean = true,
+                  ringtoneUri: String? = null, snoozeMinutes: Int = 5) {
             val intent = Intent(context, AlarmPlaybackService::class.java).apply {
                 action = ACTION_START
-                putExtra(EXTRA_MESSAGE, message)
-                putExtra(EXTRA_ALARM_ID, alarmId)
-                putExtra(EXTRA_SOUND_ENABLED, soundEnabled)
+                putExtra(EXTRA_MESSAGE, message); putExtra(EXTRA_ALARM_ID, alarmId)
+                putExtra(EXTRA_SOUND_ENABLED, soundEnabled); putExtra(EXTRA_RINGTONE_URI, ringtoneUri)
+                putExtra(EXTRA_SNOOZE_MINUTES, snoozeMinutes)
             }
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
         }
