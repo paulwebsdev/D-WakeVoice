@@ -28,6 +28,7 @@ class AlarmPlaybackService : Service() {
     private var snoozeMinutes: Int = 5
     private var wakeLock: PowerManager.WakeLock? = null
     private var vibrationEnabled: Boolean = true
+    private var vibrationPattern: String = "Standard"
     private var vibrator: Vibrator? = null
     private val channelId = "wakevoice_alarm_playback"
 
@@ -48,6 +49,7 @@ class AlarmPlaybackService : Service() {
         ringtoneUri = intent?.getStringExtra(EXTRA_RINGTONE_URI)
         recordingPath = intent?.getStringExtra(EXTRA_RECORDING_PATH)
         vibrationEnabled = intent?.getBooleanExtra(EXTRA_VIBRATION_ENABLED, true) ?: true
+        vibrationPattern = intent?.getStringExtra(EXTRA_VIBRATION_PATTERN) ?: "Standard"
         snoozeMinutes = (intent?.getIntExtra(EXTRA_SNOOZE_MINUTES, 5) ?: 5).coerceIn(1, 30)
         startForeground(NOTIFICATION_ID, buildNotification())
         acquireWakeLock()
@@ -101,7 +103,12 @@ class AlarmPlaybackService : Service() {
         runCatching {
             vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
             if (vibrator?.hasVibrator() == true) {
-                vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 650, 280, 650, 500), 0))
+                val waveform = when (vibrationPattern) {
+                    "Pulse" -> longArrayOf(0, 180, 120, 180, 700)
+                    "Heartbeat" -> longArrayOf(0, 120, 100, 260, 180, 120, 900)
+                    else -> longArrayOf(0, 650, 280, 650, 500)
+                }
+                vibrator?.vibrate(VibrationEffect.createWaveform(waveform, 0))
             }
         }
     }
@@ -168,6 +175,8 @@ class AlarmPlaybackService : Service() {
             putExtra(EXTRA_SNOOZE_MINUTES, snoozeMinutes)
             putExtra(EXTRA_RECORDING_PATH, recordingPath)
             putExtra(EXTRA_VIBRATION_ENABLED, vibrationEnabled)
+                putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
+            putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
         }
         val pending = PendingIntent.getForegroundService(this, 9010, next,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -219,13 +228,14 @@ class AlarmPlaybackService : Service() {
         const val EXTRA_SNOOZE_MINUTES = "snooze_minutes"
         const val EXTRA_RECORDING_PATH = "recording_path"
         const val EXTRA_VIBRATION_ENABLED = "vibration_enabled"
+        const val EXTRA_VIBRATION_PATTERN = "vibration_pattern"
         const val ACTION_START = "com.paulwebsdev.wakevoice.START_ALARM"
         const val ACTION_STOP = "com.paulwebsdev.wakevoice.STOP_ALARM"
         const val ACTION_SNOOZE = "com.paulwebsdev.wakevoice.SNOOZE_ALARM"
         private const val NOTIFICATION_ID = 4102
         fun start(context: Context, message: String, alarmId: Int = -1, soundEnabled: Boolean = true,
                   ringtoneUri: String? = null, snoozeMinutes: Int = 5, recordingPath: String? = null,
-                  vibrationEnabled: Boolean = true) {
+                  vibrationEnabled: Boolean = true, vibrationPattern: String = "Standard") {
             val intent = Intent(context, AlarmPlaybackService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_MESSAGE, message); putExtra(EXTRA_ALARM_ID, alarmId)
