@@ -15,8 +15,8 @@ data class VoiceAlarmDraft(
 object VoiceAlarmParser {
     fun parse(command: String): VoiceAlarmDraft? {
         val text = command.lowercase(Locale.ROOT).replace(".", "").trim()
-        val time = Regex("""(?:at|for)\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?""")
-            .find(text) ?: Regex("""\\b(\\d{1,2}):(\\d{2})\\s*(am|pm)?\\b""").find(text)
+        val time = Regex("""(?:at|for)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?""")
+            .find(text) ?: Regex("""\b(\d{1,2}):(\d{2})\s*(am|pm)?\b""").find(text)
             ?: return null
         var hour = time.groupValues[1].toIntOrNull() ?: return null
         val minute = time.groupValues[2].ifBlank { "0" }.toIntOrNull() ?: return null
@@ -31,7 +31,7 @@ object VoiceAlarmParser {
             "friday" to Calendar.FRIDAY, "saturday" to Calendar.SATURDAY,
             "sunday" to Calendar.SUNDAY
         )
-        val repeats = dayMap.filterKeys { day -> Regex("""\\b$day\\b""").containsMatchIn(text) }.values.toList()
+        val repeats = dayMap.filterKeys { day -> Regex("""\b$day\b""").containsMatchIn(text) }.values.toList()
         val label = when {
             "wake" in text || "morning" in text -> "Morning alarm"
             "school" in text || "class" in text -> "School alarm"
