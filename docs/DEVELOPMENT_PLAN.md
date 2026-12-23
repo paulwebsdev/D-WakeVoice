@@ -92,7 +92,7 @@ WakeVoice is ready for a public beta only when:
 5. Privacy disclosures and release branding are present.
 
 ## Current verification status
-Android CI run #126 is pending for the latest recording-library change; run #125 is also in progress for the device-readiness panel. Previous run #124 passed for commit `f7a3d1c`, but does not include these latest changes. Do not describe the current commit as verified until its CI run passes. Physical-device testing has not been confirmed. Do not describe the prototype as release-ready until the definition of done is met.
+The latest Android CI run is **#192**, for commit `9dad19384a22b93a3db3f13313060e9f6d29025e`, and it **passed**. Its Android job completed unit tests, debug APK assembly and artifact upload successfully. A fresh `wakevoice-debug-apk` artifact is available (about 9.3 MB; artifact expires March 23, 2027). The matching Render web companion deployment is **live**. This verifies the CI build only; physical-device testing and signed-release preparation remain outstanding.
 
 Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK assembly and artifact upload for flashlight alerts and enhanced ringing-screen controls. Additional dashboard, theme, next-alarm calculation, regression-test and web-companion changes have since been committed; their latest CI run must pass before they are considered verified. Physical-device testing has not been confirmed. Do not describe the current prototype as release-ready until the definition of done is met.
 
@@ -181,3 +181,17 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 ## Reminder calculation regression tests
 - [x] Route both dashboard countdown and next-alarm selection through one shared next-occurrence helper.
 - [x] Add unit tests for future exact-date reminders and expired one-time reminder timestamps.
+
+
+## Latest release-gate update — December 23, 2026
+- [x] Android CI run #192 passed unit tests and `:app:assembleDebug` for the latest commit; debug APK artifact uploaded.
+- [x] Render deployment for the same latest commit is live.
+- [x] Add optional voice-command alarm creation with confirmation, wake-up maths challenge, manual-city spoken weather, scheduled motivation, smart routines, exact-date reminders, alarm history, pitch controls, backup/restore and local-data clearing.
+- [x] Add cross-platform Android/web alarm backup import and export.
+- [x] Add release-signing configuration and a manually triggered signed-APK workflow; it requires four repository Actions secrets before it can run.
+- [ ] Review alarm scheduling, repeat, snooze, notification actions and playback resource cleanup beyond the existing unit-test coverage.
+- [ ] Complete physical-device tests on the itel A06 and a newer Android device, including locked screen, Doze, reboot, permissions, recording, vibration and flashlight.
+- [ ] Generate and securely configure the signing keystore/secrets, then produce and test a signed release build.
+- [ ] Complete Play Store listing assets, privacy contact, Data safety declarations and internal testing.
+
+A passing debug CI build is not a public-release approval. Do not mark WakeVoice release-ready until the physical-device matrix and signed-release gates are complete.
