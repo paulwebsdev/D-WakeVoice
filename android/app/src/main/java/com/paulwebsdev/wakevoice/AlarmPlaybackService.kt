@@ -1,6 +1,7 @@
 package com.paulwebsdev.wakevoice
 
 import android.app.*
+import android.hardware.camera2.CameraManager
 import android.content.Context
 import android.content.Intent
 import android.media.Ringtone
@@ -35,8 +36,19 @@ class AlarmPlaybackService : Service() {
     private var vibrator: Vibrator? = null
     private var gradualVolumeEnabled: Boolean = false
     private var playbackVolume: Float = 1f
+    private var flashlightEnabled: Boolean = false
+    private var flashlightOn: Boolean = false
+    private var flashCameraId: String? = null
     private val volumeHandler = Handler(Looper.getMainLooper())
     private var volumeRampStartedAt = 0L
+    private val flashlightHandler = Handler(Looper.getMainLooper())
+    private val flashlightBlink = object : Runnable {
+        override fun run() {
+            if (!flashlightEnabled) return
+            toggleFlashlight()
+            flashlightHandler.postDelayed(this, 850L)
+        }
+    }
     private val volumeRamp = object : Runnable {
         override fun run() {
             if (!gradualVolumeEnabled) return
@@ -54,7 +66,7 @@ class AlarmPlaybackService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> { stopPlayback(); return START_NOT_STICKY }
-            ACTION_SNOOZE -> { scheduleSnooze(); stopPlayback(); return START_NOT_STICKY }
+            ACTION_SNOOZE -> { scheduleSnooze(intent); stopPlayback(); return START_NOT_STICKY }
         }
         volumeHandler.removeCallbacks(volumeRamp)
         ringtone?.stop(); ringtone = null
@@ -69,6 +81,7 @@ class AlarmPlaybackService : Service() {
         recordingPath = intent?.getStringExtra(EXTRA_RECORDING_PATH)
         vibrationEnabled = intent?.getBooleanExtra(EXTRA_VIBRATION_ENABLED, true) ?: true
         vibrationPattern = intent?.getStringExtra(EXTRA_VIBRATION_PATTERN) ?: "Standard"
+        flashlightEnabled = intent?.getBooleanExtra(EXTRA_FLASHLIGHT_ENABLED, false) ?: false
         gradualVolumeEnabled = intent?.getBooleanExtra(EXTRA_GRADUAL_VOLUME, false) ?: false
         playbackVolume = if (gradualVolumeEnabled) 0.15f else 1f
         snoozeMinutes = (intent?.getIntExtra(EXTRA_SNOOZE_MINUTES, 5) ?: 5).coerceIn(1, 30)
@@ -76,6 +89,7 @@ class AlarmPlaybackService : Service() {
         acquireWakeLock()
         showAlarmScreen()
         if (vibrationEnabled) startVibration()
+        startFlashlight()
         if (recordingPath != null && File(recordingPath!!).exists()) playRecordedVoice() else speak()
         if (soundEnabled) startRingtone()
         startVolumeRamp()
@@ -119,6 +133,38 @@ class AlarmPlaybackService : Service() {
         runCatching { startActivity(Intent(this, RingingActivity::class.java).putExtra(EXTRA_MESSAGE, message)
             .putExtra(EXTRA_SNOOZE_MINUTES, snoozeMinutes)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }
+    }
+
+    private fun startFlashlight() {
+        flashlightHandler.removeCallbacks(flashlightBlink)
+        flashlightOn = false
+        flashCameraId = null
+        if (!flashlightEnabled || checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        runCatching {
+            val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            flashCameraId = manager.cameraIdList.firstOrNull { id -> manager.getCameraCharacteristics(id)
+                .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+            if (flashCameraId != null) flashlightHandler.post(flashlightBlink)
+        }
+    }
+
+    private fun toggleFlashlight() {
+        val id = flashCameraId ?: return
+        runCatching {
+            val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            flashlightOn = !flashlightOn
+            manager.setTorchMode(id, flashlightOn)
+        }.onFailure { flashlightEnabled = false; flashlightHandler.removeCallbacks(flashlightBlink) }
+    }
+
+    private fun stopFlashlight() {
+        flashlightHandler.removeCallbacks(flashlightBlink)
+        val id = flashCameraId
+        if (id != null && flashlightOn) runCatching {
+            (getSystemService(Context.CAMERA_SERVICE) as CameraManager).setTorchMode(id, false)
+        }
+        flashlightOn = false
+        flashCameraId = null
     }
 
     private fun startVibration() {
@@ -209,7 +255,7 @@ class AlarmPlaybackService : Service() {
         }
     }
 
-    private fun scheduleSnooze() {
+    private fun scheduleSnooze(actionIntent: Intent? = null) {
         val next = Intent(this, AlarmPlaybackService::class.java).apply {
             action = ACTION_START
             putExtra(EXTRA_MESSAGE, message)
@@ -221,11 +267,14 @@ class AlarmPlaybackService : Service() {
             putExtra(EXTRA_VIBRATION_ENABLED, vibrationEnabled)
             putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
             putExtra(EXTRA_GRADUAL_VOLUME, gradualVolumeEnabled)
+            putExtra(EXTRA_FLASHLIGHT_ENABLED, flashlightEnabled)
             }
+        val overrideMinutes = actionIntent?.getIntExtra(EXTRA_SNOOZE_OVERRIDE, -1) ?: -1
+        val delayMinutes = if (overrideMinutes in 1..30) overrideMinutes else snoozeMinutes
         val pending = PendingIntent.getForegroundService(this, 9010, next,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val triggerAt = System.currentTimeMillis() + snoozeMinutes * 60 * 1000L
+        val triggerAt = System.currentTimeMillis() + delayMinutes * 60 * 1000L
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms())
                 manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
@@ -254,6 +303,7 @@ class AlarmPlaybackService : Service() {
     private fun stopPlayback() {
         volumeHandler.removeCallbacks(volumeRamp)
         volumeRampStartedAt = 0L
+        stopFlashlight()
         ringtone?.stop(); ringtone = null
         stopVibration()
         runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null
@@ -263,7 +313,7 @@ class AlarmPlaybackService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
-    override fun onDestroy() { volumeHandler.removeCallbacks(volumeRamp); ringtone?.stop(); stopVibration(); runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null; tts?.stop(); tts?.shutdown(); tts = null; releaseWakeLock(); super.onDestroy() }
+    override fun onDestroy() { volumeHandler.removeCallbacks(volumeRamp); stopFlashlight(); ringtone?.stop(); stopVibration(); runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null; tts?.stop(); tts?.shutdown(); tts = null; releaseWakeLock(); super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
@@ -276,6 +326,8 @@ class AlarmPlaybackService : Service() {
         const val EXTRA_VIBRATION_ENABLED = "vibration_enabled"
         const val EXTRA_VIBRATION_PATTERN = "vibration_pattern"
         const val EXTRA_GRADUAL_VOLUME = "gradual_volume_enabled"
+        const val EXTRA_FLASHLIGHT_ENABLED = "flashlight_enabled"
+        const val EXTRA_SNOOZE_OVERRIDE = "snooze_override"
         const val ACTION_START = "com.paulwebsdev.wakevoice.START_ALARM"
         const val ACTION_STOP = "com.paulwebsdev.wakevoice.STOP_ALARM"
         const val ACTION_SNOOZE = "com.paulwebsdev.wakevoice.SNOOZE_ALARM"
@@ -283,7 +335,7 @@ class AlarmPlaybackService : Service() {
         fun start(context: Context, message: String, alarmId: Int = -1, soundEnabled: Boolean = true,
                   ringtoneUri: String? = null, snoozeMinutes: Int = 5, recordingPath: String? = null,
                   vibrationEnabled: Boolean = true, vibrationPattern: String = "Standard",
-                  gradualVolumeEnabled: Boolean = false) {
+                  gradualVolumeEnabled: Boolean = false, flashlightEnabled: Boolean = false) {
             val intent = Intent(context, AlarmPlaybackService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_MESSAGE, message); putExtra(EXTRA_ALARM_ID, alarmId)
@@ -292,14 +344,17 @@ class AlarmPlaybackService : Service() {
                 putExtra(EXTRA_VIBRATION_ENABLED, vibrationEnabled)
                 putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
                 putExtra(EXTRA_GRADUAL_VOLUME, gradualVolumeEnabled)
+                putExtra(EXTRA_FLASHLIGHT_ENABLED, flashlightEnabled)
             }
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
         }
         fun stop(context: Context) {
             context.startService(Intent(context, AlarmPlaybackService::class.java).setAction(ACTION_STOP))
         }
-        fun snooze(context: Context) {
-            context.startService(Intent(context, AlarmPlaybackService::class.java).setAction(ACTION_SNOOZE))
+        fun snooze(context: Context, minutes: Int? = null) {
+            val intent = Intent(context, AlarmPlaybackService::class.java).setAction(ACTION_SNOOZE)
+            if (minutes != null) intent.putExtra(EXTRA_SNOOZE_OVERRIDE, minutes.coerceIn(1, 30))
+            context.startService(intent)
         }
     }
 }
