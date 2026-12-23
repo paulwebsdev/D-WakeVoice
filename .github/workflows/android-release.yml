@@ -42,12 +42,16 @@ jobs:
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
         working-directory: android
-      - name: Build signed release APK
-        run: gradle :app:assembleRelease
+      - name: Build signed release APK and Android App Bundle
+        run: |
+          gradle :app:assembleRelease
+          gradle :app:bundleRelease
         working-directory: android
-      - name: Upload signed release APK
+      - name: Upload signed release APK and App Bundle
         uses: actions/upload-artifact@v4
         with:
-          name: wakevoice-signed-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: wakevoice-signed-release
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
