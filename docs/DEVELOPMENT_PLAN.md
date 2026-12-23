@@ -161,3 +161,11 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [x] Add validated JSON import with file-size and record-count limits and user confirmation before replacing browser alarms.
 - [x] Keep web backup files on the user's device; no backup upload endpoint is used.
 - [ ] Verify PWA installation and backup import/export in Android Chrome and desktop browsers.
+
+
+## Date-specific reminders — December 23, 2026
+- [x] Add an optional exact scheduled timestamp to alarm records with backward-compatible storage.
+- [x] Add calendar date and time pickers for one-time personal reminders.
+- [x] Schedule date-specific reminders at their selected timestamp and automatically disable them after they fire.
+- [x] Display the selected date and time on the alarm card and preserve the date when editing the reminder.
+- [ ] Test date-specific reminder delivery, reboot restoration, time-zone changes and past-date handling on physical devices.
