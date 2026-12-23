@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -44,11 +45,11 @@ class RingingActivity : ComponentActivity() {
                         Text("Snooze duration", color = Color(0xFFD5D4E3), fontSize = 14.sp)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                             OutlinedButton(onClick = { selectedSnooze = (selectedSnooze - 1).coerceAtLeast(1) },
-                                modifier = Modifier.size(width = 64.dp, height = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("−", fontSize = 24.sp) }
+                                modifier = Modifier.size(width = 64.dp, height = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("− 1 min", fontSize = 16.sp) }
                             Text("$selectedSnooze min", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 22.dp))
                             OutlinedButton(onClick = { selectedSnooze = (selectedSnooze + 1).coerceAtMost(30) },
-                                modifier = Modifier.size(width = 64.dp, height = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("+", fontSize = 24.sp) }
+                                modifier = Modifier.size(width = 64.dp, height = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("+ 1 min", fontSize = 16.sp) }
                         }
                         Spacer(Modifier.height(24.dp))
                         Button(onClick = { AlarmPlaybackService.stop(this@RingingActivity); finish() },
