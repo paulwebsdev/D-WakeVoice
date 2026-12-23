@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -39,21 +40,17 @@ private fun WakeVoiceApp() {
             Text("Your reminders, spoken your way.", style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(20.dp))
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.padding(20.dp)) {
                     Text(date, style = MaterialTheme.typography.titleMedium)
-                    Text(SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date()),
-                        style = MaterialTheme.typography.displayMedium)
+                    Text(SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date()), style = MaterialTheme.typography.displayMedium)
                     Text(if (alarms.any { it.enabled }) "You have ${alarms.count { it.enabled }} active alarm(s)." else "No active alarms yet.")
                 }
             }
             Spacer(Modifier.height(22.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("Your alarms", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                TextButton(onClick = { SpeechController.speak(context, "Hello! This is WakeVoice. Your voice reminder is working.") }) {
-                    Text("Test voice")
-                }
+                TextButton(onClick = { SpeechController.speak(context, "Hello! This is WakeVoice. Your voice reminder is working.") }) { Text("Test voice") }
             }
             if (alarms.isEmpty()) {
                 Spacer(Modifier.height(20.dp))
@@ -67,12 +64,15 @@ private fun WakeVoiceApp() {
                                 Column(Modifier.weight(1f)) {
                                     Text(alarm.timeText(), style = MaterialTheme.typography.headlineMedium)
                                     Text(alarm.label, style = MaterialTheme.typography.titleMedium)
-                                    Text(alarm.message, style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(alarm.message, style = MaterialTheme.typography.bodyMedium)
+                                    Text(alarm.category + " • " + alarm.speakingStyle +
+                                        if (alarm.repeats()) " • Repeats weekly" else " • One time",
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                 }
                                 Switch(checked = alarm.enabled, onCheckedChange = { enabled ->
-                                    if (enabled) scheduler.schedule(alarm.copy(enabled = true)) else scheduler.cancel(alarm)
-                                    alarms = alarms.map { if (it.id == alarm.id) it.copy(enabled = enabled) else it }
+                                    val changed = alarm.copy(enabled = enabled)
+                                    if (enabled) scheduler.schedule(changed) else scheduler.cancel(alarm)
+                                    alarms = alarms.map { if (it.id == alarm.id) changed else it }
                                     store.save(alarms)
                                 })
                                 TextButton(onClick = {
@@ -86,50 +86,70 @@ private fun WakeVoiceApp() {
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("+  Create an alarm")
-            }
+            Button(onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
         }
     }
-
     if (showCreate) {
-        CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message ->
+        CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message, variants, days, category, style, sound ->
             val alarm = AlarmItem((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), hour, minute,
-                label.ifBlank { "Alarm" }, message.ifBlank { "Wake up!" })
+                label.ifBlank { "Alarm" }, message.ifBlank { "Wake up!" }, repeatDays = days,
+                messageVariants = variants, category = category, speakingStyle = style, soundEnabled = sound)
             val updated = (alarms + alarm).sortedBy { it.hour * 60 + it.minute }
-            store.save(updated)
-            scheduler.schedule(alarm)
-            alarms = updated
-            showCreate = false
+            store.save(updated); scheduler.schedule(alarm); alarms = updated; showCreate = false
         })
     }
 }
 
 @Composable
-private fun CreateAlarmDialog(onDismiss: () -> Unit, onSave: (Int, Int, String, String) -> Unit) {
+private fun CreateAlarmDialog(
+    onDismiss: () -> Unit,
+    onSave: (Int, Int, String, String, List<String>, List<Int>, String, String, Boolean) -> Unit
+) {
     val context = LocalContext.current
     var hour by remember { mutableIntStateOf(7) }
     var minute by remember { mutableIntStateOf(0) }
     var label by remember { mutableStateOf("Morning reminder") }
     var message by remember { mutableStateOf("Wake up! It's time to start your day.") }
+    var variantsText by remember { mutableStateOf("") }
+    var repeatText by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("General") }
+    var style by remember { mutableStateOf("Calm") }
+    var sound by remember { mutableStateOf(true) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create alarm") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 520.dp)) {
                 OutlinedButton(onClick = {
                     TimePickerDialog(context, { _, h, m -> hour = h; minute = m }, hour, minute, false).show()
                 }, modifier = Modifier.fillMaxWidth()) { Text("Alarm time: %02d:%02d".format(hour, minute)) }
-                OutlinedTextField(value = label, onValueChange = { label = it },
-                    label = { Text("Alarm name") }, singleLine = true)
-                OutlinedTextField(value = message, onValueChange = { message = it },
-                    label = { Text("What should WakeVoice say?") })
-                Text("Speech uses the voice and language installed on this Android device.",
+                OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Alarm name") }, singleLine = true)
+                OutlinedTextField(value = message, onValueChange = { message = it }, label = { Text("What should WakeVoice say?") })
+                OutlinedTextField(value = variantsText, onValueChange = { variantsText = it },
+                    label = { Text("Other messages (separate with |)") })
+                OutlinedTextField(value = repeatText, onValueChange = { repeatText = it },
+                    label = { Text("Repeat days: Mon, Tue, Wed... (blank = once)") })
+                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
+                OutlinedTextField(value = style, onValueChange = { style = it },
+                    label = { Text("Style: Calm, Energetic, Commanding, Playful, Motivational") }, singleLine = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Play default alarm sound", modifier = Modifier.weight(1f))
+                    Switch(checked = sound, onCheckedChange = { sound = it })
+                }
+                Text("Repeat-day abbreviations: Mon Tue Wed Thu Fri Sat Sun. Voice quality depends on your phone's installed speech engine.",
                     style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { Button(onClick = { onSave(hour, minute, label, message) }) { Text("Save alarm") } },
+        confirmButton = {
+            Button(onClick = {
+                val dayMap = mapOf("sun" to Calendar.SUNDAY, "mon" to Calendar.MONDAY, "tue" to Calendar.TUESDAY,
+                    "wed" to Calendar.WEDNESDAY, "thu" to Calendar.THURSDAY, "fri" to Calendar.FRIDAY, "sat" to Calendar.SATURDAY)
+                val days = repeatText.split(",", " ").mapNotNull { dayMap[it.trim().lowercase().take(3)] }.distinct()
+                val variants = variantsText.split("|").map { it.trim() }.filter { it.isNotBlank() }
+                onSave(hour, minute, label, message, variants, days, category, style, sound)
+            }) { Text("Save alarm") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
