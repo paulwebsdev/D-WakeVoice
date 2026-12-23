@@ -91,7 +91,9 @@ private fun WakeVoiceApp() {
                                     Text(alarm.label, style = MaterialTheme.typography.titleMedium)
                                     Text(alarm.message, style = MaterialTheme.typography.bodyMedium)
                                     Text(alarm.category + " • " + alarm.speakingStyle +
-                                        if (alarm.repeats()) " • Repeats weekly" else " • One time",
+                                        (if (alarm.repeats()) " • Repeats weekly" else " • One time") +
+                                        (if (alarm.recordingPath != null) " • My voice" else "") +
+                                        " • Snooze " + alarm.snoozeMinutes + "m",
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                 }
                                 Switch(checked = alarm.enabled, onCheckedChange = { enabled ->
@@ -103,6 +105,7 @@ private fun WakeVoiceApp() {
                                 TextButton(onClick = { editingAlarm = alarm; showEdit = true }) { Text("Edit") }
                                 TextButton(onClick = {
                                     scheduler.cancel(alarm)
+                                    alarm.recordingPath?.let { VoiceNoteRecorder.delete(it) }
                                     alarms = alarms.filterNot { it.id == alarm.id }
                                     store.save(alarms)
                                 }) { Text("Delete") }
