@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
     val context = LocalContext.current
