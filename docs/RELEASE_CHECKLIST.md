@@ -92,7 +92,7 @@ Do not call WakeVoice release-ready until CI passes for the exact release commit
 
 
 ## Signed release automation
-The manually triggered workflow `.github/workflows/android-release.yml` builds and uploads a signed release APK. Before running it, add these repository Actions secrets:
+The manually triggered workflow `.github/workflows/android-release.yml` builds and uploads both a signed release APK for direct testing and a signed Android App Bundle (`.aab`) for Play Console. Before running it, add these repository Actions secrets:
 - `WAKEVOICE_KEYSTORE_BASE64`: base64-encoded JKS/keystore file.
 - `WAKEVOICE_KEYSTORE_PASSWORD`: keystore password.
 - `WAKEVOICE_KEY_ALIAS`: signing key alias.
@@ -113,3 +113,5 @@ Keep a secure offline copy of the keystore and passwords. Losing the signing key
 - Debug artifact: `wakevoice-debug-apk` (about 9.3 MB; expires March 23, 2027).
 - Render web companion: latest commit deployment is **live**.
 - This is a successful debug build, not a signed release candidate. Device testing, signing secrets, signed release validation and store preparation remain open release gates.
+
+- [x] Update signed release automation to build both APK and AAB artifacts after the signing secrets are supplied.
