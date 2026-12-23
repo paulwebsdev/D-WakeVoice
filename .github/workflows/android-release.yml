@@ -10,6 +10,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       WAKEVOICE_KEYSTORE_PATH: /tmp/wakevoice-release.jks
       WAKEVOICE_KEYSTORE_PASSWORD: ${{ secrets.WAKEVOICE_KEYSTORE_PASSWORD }}
@@ -39,6 +41,12 @@ jobs:
           done
           echo "$WAKEVOICE_KEYSTORE_BASE64" | base64 --decode > "$WAKEVOICE_KEYSTORE_PATH"
           test -s "$WAKEVOICE_KEYSTORE_PATH"
+      - name: Read release version
+        id: version
+        shell: bash
+        run: |
+          VERSION_NAME=$(grep -m1 'versionName =' android/app/build.gradle.kts | cut -d '"' -f2)
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
         working-directory: android
@@ -47,11 +55,23 @@ jobs:
           gradle :app:assembleRelease
           gradle :app:bundleRelease
         working-directory: android
+      - name: Prepare stable APK filename
+        run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/WakeVoice.apk
+      - name: Publish GitHub release for website and in-app updates
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          name: WakeVoice ${{ steps.version.outputs.name }}
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            android/app/build/outputs/apk/release/WakeVoice.apk
+            android/app/build/outputs/bundle/release/app-release.aab
       - name: Upload signed release APK and App Bundle
         uses: actions/upload-artifact@v4
         with:
           name: wakevoice-signed-release
           path: |
-            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/WakeVoice.apk
             android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
