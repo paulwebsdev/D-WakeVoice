@@ -7,6 +7,9 @@ import android.Manifest
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.Manifest
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.app.AlarmManager
@@ -124,7 +127,7 @@ private fun WakeVoiceApp() {
         CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, snoozeMinutes ->
             val alarm = AlarmItem((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), hour, minute,
                 label.ifBlank { "Alarm" }, message.ifBlank { "Wake up!" }, repeatDays = days,
-                messageVariants = variants, category = category, speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri, snoozeMinutes = snoozeMinutes)
+                messageVariants = variants, category = category, speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri, snoozeMinutes = snoozeMinutes, recordingPath = recordingPath)
             val updated = (alarms + alarm).sortedBy { it.hour * 60 + it.minute }
             store.save(updated); scheduler.schedule(alarm); alarms = updated; showCreate = false
         })
@@ -134,7 +137,7 @@ private fun WakeVoiceApp() {
 @Composable
 private fun CreateAlarmDialog(
     onDismiss: () -> Unit,
-    onSave: (Int, Int, String, String, List<String>, List<Int>, String, String, Boolean, String?, Int) -> Unit
+    onSave: (Int, Int, String, String, List<String>, List<Int>, String, String, Boolean, String?, Int, String?) -> Unit
 ) {
     val context = LocalContext.current
     var hour by remember { mutableIntStateOf(7) }
@@ -148,12 +151,22 @@ private fun CreateAlarmDialog(
     var sound by remember { mutableStateOf(true) }
     var ringtoneUri by remember { mutableStateOf<String?>(null) }
     var snoozeText by remember { mutableStateOf("5") }
+    var recordingPath by remember { mutableStateOf<String?>(null) }
+    var isRecording by remember { mutableStateOf(false) }
+    var recordingStatus by remember { mutableStateOf("Optional: record your own spoken message") }
+    val recorder = remember { VoiceNoteRecorder(context) }
+    val recordingId = remember { (System.currentTimeMillis() % Int.MAX_VALUE).toInt() }
+    val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) runCatching { recorder.start(recordingId); isRecording = true; recordingStatus = "Recording… speak clearly, then tap Stop" }
+            .onFailure { recordingStatus = "Could not start recording. Check microphone permission." }
+        else recordingStatus = "Microphone permission is required to record your voice."
+    }
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) ringtoneUri = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)?.toString()
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (isRecording) recorder.stopAndDiscard(); VoiceNoteRecorder.stopPreview(); onDismiss() },
         title = { Text("Create alarm") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
@@ -183,6 +196,26 @@ private fun CreateAlarmDialog(
                 }, modifier = Modifier.fillMaxWidth()) { Text(if (ringtoneUri == null) "Choose ringtone · Default" else "Ringtone selected · Change") }
                 OutlinedTextField(value = snoozeText, onValueChange = { snoozeText = it.filter { ch -> ch.isDigit() }.take(2) },
                     label = { Text("Snooze duration (1–30 minutes)") }, singleLine = true)
+                Text("YOUR OWN VOICE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(recordingStatus, style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = {
+                        if (isRecording) {
+                            recordingPath = recorder.stop()
+                            isRecording = false
+                            recordingStatus = if (recordingPath != null) "Your recording is saved on this phone." else "Recording was too short. Please try again."
+                        } else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                            runCatching { recorder.start(recordingId); isRecording = true; recordingStatus = "Recording… speak clearly, then tap Stop" }
+                                .onFailure { recordingStatus = "Could not start recording. Please try again." }
+                        } else audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+                    }, modifier = Modifier.weight(1f)) { Text(if (isRecording) "Stop recording" else "Record my voice") }
+                    if (recordingPath != null) {
+                        OutlinedButton(onClick = { VoiceNoteRecorder.preview(recordingPath!!) }, modifier = Modifier.weight(1f)) { Text("Preview") }
+                        TextButton(onClick = { VoiceNoteRecorder.stopPreview(); recordingPath = null; recordingStatus = "Recording removed. Text-to-speech will be used." }) { Text("Clear") }
+                    }
+                }
+                Text("When a recording is attached, WakeVoice plays it instead of its synthetic voice. Recordings stay on this phone.",
+                    style = MaterialTheme.typography.bodySmall)
                 Text("Repeat-day abbreviations: Mon Tue Wed Thu Fri Sat Sun. Voice quality depends on your phone's installed speech engine.",
                     style = MaterialTheme.typography.bodySmall)
             }
@@ -193,7 +226,7 @@ private fun CreateAlarmDialog(
                     "wed" to Calendar.WEDNESDAY, "thu" to Calendar.THURSDAY, "fri" to Calendar.FRIDAY, "sat" to Calendar.SATURDAY)
                 val days = repeatText.split(",", " ").mapNotNull { dayMap[it.trim().lowercase().take(3)] }.distinct()
                 val variants = variantsText.split("|").map { it.trim() }.filter { it.isNotBlank() }
-                onSave(hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30))
+                onSave(hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30), recordingPath)
             }) { Text("Save alarm") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
