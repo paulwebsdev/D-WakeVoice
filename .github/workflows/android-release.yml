@@ -11,7 +11,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      WAKEVOICE_KEYSTORE_PATH: ${{ runner.temp }}/wakevoice-release.jks
+      WAKEVOICE_KEYSTORE_PATH: /tmp/wakevoice-release.jks
       WAKEVOICE_KEYSTORE_PASSWORD: ${{ secrets.WAKEVOICE_KEYSTORE_PASSWORD }}
       WAKEVOICE_KEY_ALIAS: ${{ secrets.WAKEVOICE_KEY_ALIAS }}
       WAKEVOICE_KEY_PASSWORD: ${{ secrets.WAKEVOICE_KEY_PASSWORD }}
