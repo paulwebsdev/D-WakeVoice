@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Build
 import android.Manifest
 import android.content.Intent
+import android.speech.RecognizerIntent
 import android.media.RingtoneManager
 import android.net.Uri
 import android.content.pm.PackageManager
@@ -66,6 +67,17 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
     var showVoiceSettings by remember { mutableStateOf(false) }
     var editingAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    var voiceDraft by remember { mutableStateOf<VoiceAlarmDraft?>(null) }
+    var voiceError by remember { mutableStateOf<String?>(null) }
+    val voiceAlarmLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (result.resultCode == android.app.Activity.RESULT_OK && !spoken.isNullOrBlank()) {
+            voiceDraft = VoiceAlarmParser.parse(spoken)
+            if (voiceDraft == null) voiceError = "I couldn't understand the time. Try: Set an alarm for 6:30 AM tomorrow."
+        } else if (result.resultCode == android.app.Activity.RESULT_OK) {
+            voiceError = "I didn't hear a command. Please try again."
+        }
+    }
     LaunchedEffect(Unit) {
         while (true) {
             nowMillis = System.currentTimeMillis()
@@ -114,6 +126,14 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("Your alarms", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = { showVoiceSettings = true }) { Text("Voice studio") }
+                TextButton(onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Say: Set an alarm for 6:30 AM tomorrow")
+                    }
+                    runCatching { voiceAlarmLauncher.launch(intent) }
+                        .onFailure { voiceError = "Speech recognition is not available on this device." }
+                }) { Text("Create by voice") }
                 TextButton(onClick = {
                     val messages = listOf(
                         "You do not have to do everything today. Just take the next step.",
@@ -168,6 +188,26 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = { editingAlarm = null; showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
         }
+    }
+    if (voiceError != null) {
+        AlertDialog(onDismissRequest = { voiceError = null }, title = { Text("Voice command") },
+            text = { Text(voiceError!!) }, confirmButton = { TextButton(onClick = { voiceError = null }) { Text("OK") } })
+    }
+    voiceDraft?.let { draft ->
+        AlertDialog(onDismissRequest = { voiceDraft = null },
+            title = { Text("Confirm voice alarm") },
+            text = { Text("Create an alarm for %02d:%02d?".format(draft.hour, draft.minute) +
+                if (draft.repeatDays.isNotEmpty()) "\nRepeats: " + draft.repeatDays.joinToString() else "") },
+            confirmButton = { Button(onClick = {
+                val alarm = AlarmItem(id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+                    hour = draft.hour, minute = draft.minute, label = draft.label,
+                    message = "It's time for your ${draft.label.lowercase()}.",
+                    repeatDays = draft.repeatDays)
+                val saved = alarms + alarm
+                store.save(saved); scheduler.schedule(alarm); alarms = saved.sortedBy { it.hour * 60 + it.minute }
+                voiceDraft = null
+            }) { Text("Confirm and save") } },
+            dismissButton = { TextButton(onClick = { voiceDraft = null }) { Text("Cancel") } })
     }
     if (showVoiceSettings) VoiceSettingsDialog(onDismiss = { showVoiceSettings = false })
     if (showCreate) {
