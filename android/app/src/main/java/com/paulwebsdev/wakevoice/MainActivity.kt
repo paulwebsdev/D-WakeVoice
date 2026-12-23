@@ -382,7 +382,7 @@ private fun EditAlarmDialog(alarm: AlarmItem, onDismiss: () -> Unit, onSave: (Al
 }
 
 
-private fun nextAlarmTime(alarm: AlarmItem, nowMillis: Long): Calendar? {
+internal fun nextAlarmTime(alarm: AlarmItem, nowMillis: Long): Calendar? {
     if (!alarm.enabled) return null
     val candidate = Calendar.getInstance().apply {
         timeInMillis = nowMillis
