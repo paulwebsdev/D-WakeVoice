@@ -175,14 +175,14 @@ class AlarmPlaybackService : Service() {
 
     private fun stopPlayback() {
         ringtone?.stop(); ringtone = null
-        recordedPlayer?.stop(); recordedPlayer?.release(); recordedPlayer = null
+        runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null
         tts?.stop(); tts?.shutdown(); tts = null
         releaseWakeLock()
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
-    override fun onDestroy() { ringtone?.stop(); recordedPlayer?.release(); recordedPlayer = null; tts?.stop(); tts?.shutdown(); tts = null; releaseWakeLock(); super.onDestroy() }
+    override fun onDestroy() { ringtone?.stop(); runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null; tts?.stop(); tts?.shutdown(); tts = null; releaseWakeLock(); super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
