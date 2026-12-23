@@ -9,32 +9,33 @@ import java.util.Calendar
 
 class AlarmScheduler(private val context: Context) {
     fun schedule(alarm: AlarmItem) {
-        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (!alarm.enabled) return
         val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, alarm.hour)
-            set(Calendar.MINUTE, alarm.minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, alarm.hour); set(Calendar.MINUTE, alarm.minute)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            if (alarm.repeatDays.isEmpty()) {
+                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+            } else {
+                var attempts = 0
+                while (get(Calendar.DAY_OF_WEEK) !in alarm.repeatDays || timeInMillis <= System.currentTimeMillis()) {
+                    add(Calendar.DAY_OF_YEAR, 1); attempts++
+                    if (attempts > 8) break
+                }
+            }
         }
-        val intent = Intent(context, AlarmReceiver::class.java).apply {
-            putExtra(AlarmReceiver.EXTRA_MESSAGE, alarm.message)
-            putExtra(AlarmReceiver.EXTRA_LABEL, alarm.label)
-        }
-        val pending = PendingIntent.getBroadcast(context, alarm.id, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms()) {
-            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pending)
-        } else {
-            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pending)
-        }
-    }
-
-    fun cancel(alarm: AlarmItem) {
         val pending = PendingIntent.getBroadcast(context, alarm.id,
-            Intent(context, AlarmReceiver::class.java),
+            Intent(context, AlarmReceiver::class.java).putExtra(AlarmReceiver.EXTRA_ID, alarm.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms())
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pending)
+        else manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pending)
+    }
+    fun cancel(alarm: AlarmItem) {
+        val pending = PendingIntent.getBroadcast(context, alarm.id, Intent(context, AlarmReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
         pending.cancel()
     }
+    fun rescheduleAll() = AlarmStore(context).getAll().filter { it.enabled }.forEach(::schedule)
 }
