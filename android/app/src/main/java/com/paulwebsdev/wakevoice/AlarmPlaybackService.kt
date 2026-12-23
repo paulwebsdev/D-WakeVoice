@@ -36,12 +36,12 @@ class AlarmPlaybackService : Service() {
     private var gradualVolumeEnabled: Boolean = false
     private var playbackVolume: Float = 1f
     private val volumeHandler = Handler(Looper.getMainLooper())
+    private var volumeRampStartedAt = 0L
     private val volumeRamp = object : Runnable {
-        private var startedAt = 0L
         override fun run() {
             if (!gradualVolumeEnabled) return
-            if (startedAt == 0L) startedAt = System.currentTimeMillis()
-            val fraction = ((System.currentTimeMillis() - startedAt).toFloat() / 30_000f).coerceIn(0f, 1f)
+            if (volumeRampStartedAt == 0L) volumeRampStartedAt = System.currentTimeMillis()
+            val fraction = ((System.currentTimeMillis() - volumeRampStartedAt).toFloat() / 30_000f).coerceIn(0f, 1f)
             playbackVolume = 0.15f + 0.85f * fraction
             applyPlaybackVolume()
             if (fraction < 1f) volumeHandler.postDelayed(this, 1_000L)
@@ -142,6 +142,7 @@ class AlarmPlaybackService : Service() {
 
     private fun startVolumeRamp() {
         volumeHandler.removeCallbacks(volumeRamp)
+        volumeRampStartedAt = 0L
         if (gradualVolumeEnabled) {
             playbackVolume = 0.15f
             applyPlaybackVolume()
@@ -251,6 +252,8 @@ class AlarmPlaybackService : Service() {
     }
 
     private fun stopPlayback() {
+        volumeHandler.removeCallbacks(volumeRamp)
+        volumeRampStartedAt = 0L
         ringtone?.stop(); ringtone = null
         stopVibration()
         runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null
