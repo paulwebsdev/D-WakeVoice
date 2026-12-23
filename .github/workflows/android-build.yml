@@ -36,3 +36,5 @@ jobs:
           if-no-files-found: error
 
 # Build also validates local microphone recording, playback and alarm persistence changes.
+
+# Verify unified alarm editor and local recording resource handling.
