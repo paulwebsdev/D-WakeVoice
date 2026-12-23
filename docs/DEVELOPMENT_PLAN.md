@@ -60,10 +60,12 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 - [ ] Clearly label browser alarms as best-effort and keep Android as the reliable alarm surface.
 
 ### F. Privacy, device testing and release
-- [ ] Add a plain-language privacy notice describing local alarm data and on-device voice recordings.
+- [x] Add a plain-language prototype privacy notice describing local alarm data and on-device voice recordings.
 - [ ] Test on a physical Android phone: locked screen, Doze/battery saver, reboot, time change, repeating alarms, snooze, dismiss, microphone and ringtone.
 - [ ] Check Android 13+ notification permission and Android 14+ full-screen intent behavior.
-- [ ] Add app icon, release signing instructions and versioning.
+- [x] Add Android launcher icon.
+- [x] Add a prototype privacy notice covering on-device alarms, recordings and browser storage.
+- [ ] Add release signing instructions and versioning.
 - [ ] Prepare Play Store listing assets and release checklist.
 - [ ] Keep cloud sync optional and defer it until local reliability is proven.
 
