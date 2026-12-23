@@ -41,9 +41,9 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 - [ ] Keep every enhancement optional and avoid changing existing alarms unexpectedly.
 
 ### C. Voice Studio
-- [ ] Improve recording library management and allow users to preview, rename, replace and remove recordings safely.
+- [x] Add a local recording library with preview and safe deletion of unassigned recordings; alarm editing supports replacing or clearing an attached recording. Renaming remains.
 - [ ] Make voice and speech preferences easier to understand.
-- [ ] Add per-alarm voice assignment only where Android TTS/recording behavior can be supported reliably.
+- [x] Support per-alarm personal recording assignment with TTS fallback.
 - [ ] Verify that recording playback and TTS fallback never overlap.
 
 ### D. Smart features
@@ -91,3 +91,5 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [x] Web companion displays a clear best-effort browser alarm notice.
 - [ ] Await CI for the newest commits and inspect any failures.
 - [ ] Verify Render's automatic deployment of the latest web changes.
+
+- [x] Add Voice Studio recording-library listing, preview, refresh and safe deletion rules (assigned recordings cannot be deleted from the library).
