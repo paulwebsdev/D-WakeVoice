@@ -28,24 +28,37 @@ class RingingActivity : ComponentActivity() {
         val message = intent.getStringExtra(AlarmPlaybackService.EXTRA_MESSAGE) ?: "Wake up! It's time."
         val snoozeMinutes = intent.getIntExtra(AlarmPlaybackService.EXTRA_SNOOZE_MINUTES, 5).coerceIn(1, 30)
         setContent {
+            var selectedSnooze by remember { mutableIntStateOf(snoozeMinutes) }
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = Color(0xFF111321)) {
                     Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center) {
                         Text("WAKEVOICE", color = Color(0xFFB9A5FF), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                        Spacer(Modifier.height(34.dp))
+                        Spacer(Modifier.height(24.dp))
+                        Text("YOUR ALARM IS RINGING", color = Color(0xFFFFC46B), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Spacer(Modifier.height(16.dp))
                         Text("Time to rise.", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(16.dp))
                         Text(message, color = Color(0xFFD5D4E3), fontSize = 20.sp, lineHeight = 29.sp)
-                        Spacer(Modifier.height(52.dp))
+                        Spacer(Modifier.height(34.dp))
+                        Text("Snooze duration", color = Color(0xFFD5D4E3), fontSize = 14.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                            OutlinedButton(onClick = { selectedSnooze = (selectedSnooze - 1).coerceAtLeast(1) },
+                                modifier = Modifier.size(width = 64.dp, height = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("−", fontSize = 24.sp) }
+                            Text("$selectedSnooze min", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 22.dp))
+                            OutlinedButton(onClick = { selectedSnooze = (selectedSnooze + 1).coerceAtMost(30) },
+                                modifier = Modifier.size(width = 64.dp, height = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("+", fontSize = 24.sp) }
+                        }
+                        Spacer(Modifier.height(24.dp))
                         Button(onClick = { AlarmPlaybackService.stop(this@RingingActivity); finish() },
-                            modifier = Modifier.fillMaxWidth().height(58.dp), shape = RoundedCornerShape(16.dp)) {
-                            Text("Dismiss alarm", fontSize = 16.sp)
+                            modifier = Modifier.fillMaxWidth().height(68.dp), shape = RoundedCornerShape(18.dp)) {
+                            Text("Dismiss alarm", fontSize = 18.sp)
                         }
                         Spacer(Modifier.height(12.dp))
-                        OutlinedButton(onClick = { AlarmPlaybackService.snooze(this@RingingActivity); finish() },
-                            modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
-                            Text("Snooze $snoozeMinutes minutes", color = Color.White)
+                        OutlinedButton(onClick = { AlarmPlaybackService.snooze(this@RingingActivity, selectedSnooze); finish() },
+                            modifier = Modifier.fillMaxWidth().height(64.dp), shape = RoundedCornerShape(18.dp)) {
+                            Text("Snooze for $selectedSnooze minutes", color = Color.White, fontSize = 16.sp)
                         }
                     }
                 }
