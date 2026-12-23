@@ -134,3 +134,14 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [x] Save reminders as one-time spoken alarms using the existing local AlarmStore and AlarmScheduler.
 - [x] Clarify that the reminder schedules for the next occurrence of the selected clock time; date-specific scheduling is not implemented yet.
 - [ ] Verify on-device delivery, edit/delete behaviour and reboot restoration.
+
+
+## Personal productivity and history — December 23, 2026
+- [x] Add a personal reminder shortcut using the existing one-time AlarmManager schedule.
+- [x] Add local alarm history for triggered, snoozed and dismissed events, capped at 100 records.
+- [x] Add an alarm history viewer and clear-history action.
+- [x] Add Voice Studio pitch control (0.5×–2.0×) alongside voice selection and speaking rate.
+- [x] Add Morning, Study and Workout smart routine templates. Each creates three daily repeating spoken alarms spaced 30 minutes apart.
+- [x] Update the web privacy notice for manual-city weather requests and locally stored alarm history.
+- [ ] Verify new flows on an Android device, including routine editing and history event accuracy.
+- [ ] CI must pass on the latest commit before release artifacts are treated as verified.
