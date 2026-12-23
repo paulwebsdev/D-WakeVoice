@@ -162,12 +162,7 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
     val date = remember(nowMillis) { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date(nowMillis)) }
     val nextAlarm = remember(alarms, nowMillis) {
         alarms.filter { it.enabled }.mapNotNull { alarm ->
-            val exact = alarm.scheduledAtMillis
-            if (exact != null) {
-                if (exact > nowMillis) alarm to Calendar.getInstance().apply { timeInMillis = exact } else null
-            } else {
-                nextAlarmTime(alarm, nowMillis)?.let { alarm to it }
-            }
+            nextAlarmTime(alarm, nowMillis)?.let { alarm to it }
         }.minByOrNull { it.second.timeInMillis }
     }
 
@@ -761,6 +756,10 @@ private fun EditAlarmDialog(alarm: AlarmItem, onDismiss: () -> Unit, onSave: (Al
 
 internal fun nextAlarmTime(alarm: AlarmItem, nowMillis: Long): Calendar? {
     if (!alarm.enabled) return null
+    alarm.scheduledAtMillis?.let { exact ->
+        if (exact <= nowMillis) return null
+        return Calendar.getInstance().apply { timeInMillis = exact }
+    }
     val candidate = Calendar.getInstance().apply {
         timeInMillis = nowMillis
         set(Calendar.HOUR_OF_DAY, alarm.hour.coerceIn(0, 23))
