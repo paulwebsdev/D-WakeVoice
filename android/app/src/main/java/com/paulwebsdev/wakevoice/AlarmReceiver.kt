@@ -8,6 +8,7 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val alarm = AlarmStore(context).find(intent.getIntExtra(EXTRA_ID, -1)) ?: return
         if (!alarm.enabled) return
+        AlarmHistoryStore(context).add(alarm.id, alarm.label, "TRIGGERED")
         val prefix = when (alarm.speakingStyle.lowercase()) {
             "energetic" -> "Let's go! "
             "commanding" -> "Listen up. "
