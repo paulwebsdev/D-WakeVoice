@@ -145,3 +145,12 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [x] Update the web privacy notice for manual-city weather requests and locally stored alarm history.
 - [ ] Verify new flows on an Android device, including routine editing and history event accuracy.
 - [ ] CI must pass on the latest commit before release artifacts are treated as verified.
+
+
+## Backup and first-run experience — December 23, 2026
+- [x] Add validated JSON export of saved alarm settings through Android's document picker.
+- [x] Add JSON backup restore with basic structure and time validation; existing scheduled alarms are cancelled and restored enabled alarms are rescheduled.
+- [x] Add first-run onboarding with feature overview and Android alarm reliability guidance.
+- [x] Update privacy documentation for user-controlled local backup export and restore.
+- [ ] Test import/export on the itel A06 and verify backups across app upgrades.
+- [ ] Review malformed and oversized backup handling before public release.
