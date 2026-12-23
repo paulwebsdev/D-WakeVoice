@@ -118,3 +118,11 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [ ] Continue remaining reminder/routine, spoken weather, scheduled briefing, onboarding and web companion work.
 
 - [x] Add a user-configurable daily motivational alarm shortcut; it asks for a time and schedules a repeating alarm with rotating messages.
+
+
+## Smart assistant additions — December 23, 2026
+- [x] Add optional manual-city spoken weather briefings using Open-Meteo geocoding and current conditions. The feature runs only on user request and requires internet; no location permission is requested and alarms remain offline.
+- [x] Add optional wake-up maths challenge; when enabled, users must answer a simple addition question on the ringing screen to dismiss. Notification shade direct-dismiss is hidden while enabled; snooze remains available.
+- [x] Add scheduled daily motivation shortcut: choose a time and create a repeating seven-day alarm with rotating motivational messages.
+- [x] Wrap the dashboard's alarm actions for narrow mobile screens.
+- [ ] CI verification and physical-device testing for these additions remain required.
