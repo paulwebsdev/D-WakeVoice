@@ -9,7 +9,8 @@ data class AlarmItem(
     val recordingPath: String? = null, val vibrationEnabled: Boolean = true,
     val vibrationPattern: String = "Standard",
     val gradualVolumeEnabled: Boolean = false,
-    val flashlightEnabled: Boolean = false
+    val flashlightEnabled: Boolean = false,
+    val scheduledAtMillis: Long? = null
 ) {
     fun timeText(): String = "%02d:%02d".format(hour, minute)
     fun nextMessage(): String = (listOf(message) + messageVariants).filter { it.isNotBlank() }.randomOrNull() ?: "Wake up!"
