@@ -12,6 +12,7 @@ object SpeechController {
             val tts = engine ?: return@TextToSpeech
             if (status == TextToSpeech.SUCCESS) {
                 tts.language = Locale.getDefault()
+                VoicePreferences.apply(context, tts)
                 tts.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
                 tts.setPitch(pitch.coerceIn(0.5f, 2.0f))
                 tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
