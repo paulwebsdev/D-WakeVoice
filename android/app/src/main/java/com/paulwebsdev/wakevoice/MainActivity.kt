@@ -166,7 +166,7 @@ private fun CreateAlarmDialog(
     }
 
     AlertDialog(
-        onDismissRequest = { if (isRecording) recorder.stopAndDiscard(); VoiceNoteRecorder.stopPreview(); onDismiss() },
+        onDismissRequest = { if (isRecording) recorder.stopAndDiscard(); recordingPath?.let { VoiceNoteRecorder.delete(it) }; VoiceNoteRecorder.stopPreview(); onDismiss() },
         title = { Text("Create alarm") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
