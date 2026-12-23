@@ -107,3 +107,11 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [ ] Verify Render's automatic deployment of the latest web changes.
 
 - [x] Add Voice Studio recording-library listing, preview, refresh and safe deletion rules (assigned recordings cannot be deleted from the library).
+
+
+## Latest implementation batch — December 23, 2026
+- [x] Add an optional wake-up maths challenge setting to Device Readiness; when enabled, the ringing screen requires a correct addition answer before dismissing.
+- [x] Hide the notification's direct dismiss action while the challenge is enabled; snooze remains available.
+- [ ] Verify challenge behaviour on device, including lock screen and notification shade.
+- [ ] Run CI for the voice-command and maths-challenge commits; inspect and fix any failures.
+- [ ] Continue remaining reminder/routine, spoken weather, scheduled briefing, onboarding and web companion work.
