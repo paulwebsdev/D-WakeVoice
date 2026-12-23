@@ -79,7 +79,8 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 - [ ] Verify Gradle release configuration with a locally generated test keystore; never place signing credentials in source control.
 - [ ] Add spoken weather with explicit location consent or manual location selection.
 - [ ] Add voice-command alarm creation with confirmation before saving.
-- [ ] Add scheduled daily motivation, further onboarding and editor/settings polish.
+- [x] Add a scheduled daily motivational alarm shortcut that creates a repeating seven-day alarm with varied spoken encouragement.
+- [ ] Add further onboarding and editor/settings polish.
 - [ ] Finish web installability checks and final privacy/store listing material.
 
 ## Definition of done
@@ -115,3 +116,5 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [ ] Verify challenge behaviour on device, including lock screen and notification shade.
 - [ ] Run CI for the voice-command and maths-challenge commits; inspect and fix any failures.
 - [ ] Continue remaining reminder/routine, spoken weather, scheduled briefing, onboarding and web companion work.
+
+- [x] Add a user-configurable daily motivational alarm shortcut; it asks for a time and schedules a repeating alarm with rotating messages.
