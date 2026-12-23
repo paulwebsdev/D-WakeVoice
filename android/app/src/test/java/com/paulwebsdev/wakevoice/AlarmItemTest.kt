@@ -111,6 +111,37 @@ class AlarmTimeCalculationTest {
     }
 
     @Test
+    fun dateSpecificReminderUsesItsExactTimestamp() {
+        val selected = Calendar.getInstance().apply {
+            clear()
+            set(2025, Calendar.JANUARY, 9, 14, 45, 0)
+        }
+        val now = Calendar.getInstance().apply {
+            clear()
+            set(2025, Calendar.JANUARY, 6, 8, 0, 0)
+        }
+        val reminder = AlarmItem(104, 14, 45, "Assignment", "Submit assignment",
+            scheduledAtMillis = selected.timeInMillis)
+        val next = nextAlarmTime(reminder, now.timeInMillis)!!
+        assertEquals(selected.timeInMillis, next.timeInMillis)
+    }
+
+    @Test
+    fun pastDateSpecificReminderHasNoNextOccurrence() {
+        val selected = Calendar.getInstance().apply {
+            clear()
+            set(2025, Calendar.JANUARY, 5, 14, 45, 0)
+        }
+        val now = Calendar.getInstance().apply {
+            clear()
+            set(2025, Calendar.JANUARY, 6, 8, 0, 0)
+        }
+        val reminder = AlarmItem(105, 14, 45, "Past", "Past reminder",
+            scheduledAtMillis = selected.timeInMillis)
+        assertEquals(null, nextAlarmTime(reminder, now.timeInMillis))
+    }
+
+    @Test
     fun repeatingAlarmFindsNextSelectedWeekday() {
         val now = Calendar.getInstance().apply {
             clear()
