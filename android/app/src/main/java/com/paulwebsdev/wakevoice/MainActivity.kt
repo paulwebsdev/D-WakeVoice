@@ -54,7 +54,6 @@ private fun WakeVoiceApp() {
     var alarms by remember { mutableStateOf(store.getAll()) }
     var showCreate by remember { mutableStateOf(false) }
     var showVoiceSettings by remember { mutableStateOf(false) }
-    var showEdit by remember { mutableStateOf(false) }
     var editingAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     val date = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
 
@@ -102,7 +101,7 @@ private fun WakeVoiceApp() {
                                     alarms = alarms.map { if (it.id == alarm.id) changed else it }
                                     store.save(alarms)
                                 })
-                                TextButton(onClick = { editingAlarm = alarm; showEdit = true }) { Text("Edit") }
+                                TextButton(onClick = { editingAlarm = alarm; showCreate = true }) { Text("Edit") }
                                 TextButton(onClick = {
                                     scheduler.cancel(alarm)
                                     alarm.recordingPath?.let { VoiceNoteRecorder.delete(it) }
@@ -115,45 +114,50 @@ private fun WakeVoiceApp() {
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
+            Button(onClick = { editingAlarm = null; showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
         }
     }
     if (showVoiceSettings) VoiceSettingsDialog(onDismiss = { showVoiceSettings = false })
-    if (showEdit && editingAlarm != null) EditAlarmDialog(alarm = editingAlarm!!, onDismiss = { showEdit = false; editingAlarm = null }, onSave = { changed ->
-        val old = editingAlarm!!; scheduler.cancel(old); store.save(alarms.map { if (it.id == changed.id) changed else it }); scheduler.schedule(changed)
-        alarms = alarms.map { if (it.id == changed.id) changed else it }; showEdit = false; editingAlarm = null
-    })
     if (showCreate) {
-        CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, snoozeMinutes, recordingPath ->
-            val alarm = AlarmItem((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), hour, minute,
-                label.ifBlank { "Alarm" }, message.ifBlank { "Wake up!" }, repeatDays = days,
-                messageVariants = variants, category = category, speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri, snoozeMinutes = snoozeMinutes, recordingPath = recordingPath)
-            val updated = (alarms + alarm).sortedBy { it.hour * 60 + it.minute }
-            store.save(updated); scheduler.schedule(alarm); alarms = updated; showCreate = false
+        CreateAlarmDialog(existing = editingAlarm, onDismiss = { showCreate = false; editingAlarm = null }, onSave = { alarm ->
+            editingAlarm?.let { old ->
+                scheduler.cancel(old)
+                if (old.recordingPath != alarm.recordingPath) old.recordingPath?.let { VoiceNoteRecorder.delete(it) }
+            }
+            val updated = if (editingAlarm == null) alarms + alarm else alarms.map { if (it.id == alarm.id) alarm else it }
+            store.save(updated)
+            if (alarm.enabled) scheduler.schedule(alarm) else scheduler.cancel(alarm)
+            alarms = updated.sortedBy { it.hour * 60 + it.minute }
+            showCreate = false
+            editingAlarm = null
         })
     }
 }
 
 @Composable
 private fun CreateAlarmDialog(
+    existing: AlarmItem?,
     onDismiss: () -> Unit,
-    onSave: (Int, Int, String, String, List<String>, List<Int>, String, String, Boolean, String?, Int, String?) -> Unit
+    onSave: (AlarmItem) -> Unit
 ) {
     val context = LocalContext.current
-    var hour by remember { mutableIntStateOf(7) }
-    var minute by remember { mutableIntStateOf(0) }
-    var label by remember { mutableStateOf("Morning reminder") }
-    var message by remember { mutableStateOf("Wake up! It's time to start your day.") }
-    var variantsText by remember { mutableStateOf("") }
-    var repeatText by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("General") }
-    var style by remember { mutableStateOf("Calm") }
-    var sound by remember { mutableStateOf(true) }
-    var ringtoneUri by remember { mutableStateOf<String?>(null) }
-    var snoozeText by remember { mutableStateOf("5") }
-    var recordingPath by remember { mutableStateOf<String?>(null) }
+    var hour by remember(existing?.id) { mutableIntStateOf(existing?.hour ?: 7) }
+    var minute by remember(existing?.id) { mutableIntStateOf(existing?.minute ?: 0) }
+    var label by remember(existing?.id) { mutableStateOf(existing?.label ?: "Morning reminder") }
+    var message by remember(existing?.id) { mutableStateOf(existing?.message ?: "Wake up! It's time to start your day.") }
+    var variantsText by remember(existing?.id) { mutableStateOf(existing?.messageVariants?.joinToString(" | ") ?: "") }
+    var repeatText by remember(existing?.id) { mutableStateOf(existing?.repeatDays?.joinToString(",") { d ->
+        when (d) { Calendar.MONDAY -> "Mon"; Calendar.TUESDAY -> "Tue"; Calendar.WEDNESDAY -> "Wed";
+            Calendar.THURSDAY -> "Thu"; Calendar.FRIDAY -> "Fri"; Calendar.SATURDAY -> "Sat"; else -> "Sun" }
+    } ?: "") }
+    var category by remember(existing?.id) { mutableStateOf(existing?.category ?: "General") }
+    var style by remember(existing?.id) { mutableStateOf(existing?.speakingStyle ?: "Calm") }
+    var sound by remember(existing?.id) { mutableStateOf(existing?.soundEnabled ?: true) }
+    var ringtoneUri by remember(existing?.id) { mutableStateOf(existing?.ringtoneUri) }
+    var snoozeText by remember(existing?.id) { mutableStateOf((existing?.snoozeMinutes ?: 5).toString()) }
+    var recordingPath by remember(existing?.id) { mutableStateOf(existing?.recordingPath) }
     var isRecording by remember { mutableStateOf(false) }
-    var recordingStatus by remember { mutableStateOf("Optional: record your own spoken message") }
+    var recordingStatus by remember { mutableStateOf(if (existing?.recordingPath != null) "A personal voice recording is attached." else "Optional: record your own spoken message") }
     val recorder = remember { VoiceNoteRecorder(context) }
     val recordingId = remember { (System.currentTimeMillis() % Int.MAX_VALUE).toInt() }
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -164,10 +168,15 @@ private fun CreateAlarmDialog(
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) ringtoneUri = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)?.toString()
     }
+    fun discardDraft() {
+        if (isRecording) recorder.stopAndDiscard()
+        if (recordingPath != existing?.recordingPath) recordingPath?.let { VoiceNoteRecorder.delete(it) }
+        VoiceNoteRecorder.stopPreview()
+    }
 
     AlertDialog(
-        onDismissRequest = { if (isRecording) recorder.stopAndDiscard(); recordingPath?.let { VoiceNoteRecorder.delete(it) }; VoiceNoteRecorder.stopPreview(); onDismiss() },
-        title = { Text("Create alarm") },
+        onDismissRequest = { discardDraft(); onDismiss() },
+        title = { Text(if (existing == null) "Create alarm" else "Edit alarm") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                 OutlinedButton(onClick = {
@@ -175,15 +184,12 @@ private fun CreateAlarmDialog(
                 }, modifier = Modifier.fillMaxWidth()) { Text("Alarm time: %02d:%02d".format(hour, minute)) }
                 OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Alarm name") }, singleLine = true)
                 OutlinedTextField(value = message, onValueChange = { message = it }, label = { Text("What should WakeVoice say?") })
-                OutlinedTextField(value = variantsText, onValueChange = { variantsText = it },
-                    label = { Text("Other messages (separate with |)") })
-                OutlinedTextField(value = repeatText, onValueChange = { repeatText = it },
-                    label = { Text("Repeat days: Mon, Tue, Wed... (blank = once)") })
+                OutlinedTextField(value = variantsText, onValueChange = { variantsText = it }, label = { Text("Other messages (separate with |)") })
+                OutlinedTextField(value = repeatText, onValueChange = { repeatText = it }, label = { Text("Repeat days: Mon, Tue, Wed... (blank = once)") })
                 OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
-                OutlinedTextField(value = style, onValueChange = { style = it },
-                    label = { Text("Style: Calm, Energetic, Commanding, Playful, Motivational") }, singleLine = true)
+                OutlinedTextField(value = style, onValueChange = { style = it }, label = { Text("Style: Calm, Energetic, Commanding, Playful, Motivational") }, singleLine = true)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Play default alarm sound", modifier = Modifier.weight(1f))
+                    Text("Play alarm sound", modifier = Modifier.weight(1f))
                     Switch(checked = sound, onCheckedChange = { sound = it })
                 }
                 OutlinedButton(onClick = {
@@ -193,7 +199,7 @@ private fun CreateAlarmDialog(
                         putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, ringtoneUri?.let { Uri.parse(it) })
                     }
                     ringtonePicker.launch(pick)
-                }, modifier = Modifier.fillMaxWidth()) { Text(if (ringtoneUri == null) "Choose ringtone · Default" else "Ringtone selected · Change") }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (ringtoneUri == null) "Choose ringtone · Default" else "Change selected ringtone") }
                 OutlinedTextField(value = snoozeText, onValueChange = { snoozeText = it.filter { ch -> ch.isDigit() }.take(2) },
                     label = { Text("Snooze duration (1–30 minutes)") }, singleLine = true)
                 Text("YOUR OWN VOICE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -211,13 +217,17 @@ private fun CreateAlarmDialog(
                     }, modifier = Modifier.weight(1f)) { Text(if (isRecording) "Stop recording" else "Record my voice") }
                     if (recordingPath != null) {
                         OutlinedButton(onClick = { VoiceNoteRecorder.preview(recordingPath!!) }, modifier = Modifier.weight(1f)) { Text("Preview") }
-                        TextButton(onClick = { VoiceNoteRecorder.stopPreview(); recordingPath = null; recordingStatus = "Recording removed. Text-to-speech will be used." }) { Text("Clear") }
+                        TextButton(onClick = {
+                            if (recordingPath != existing?.recordingPath) recordingPath?.let { VoiceNoteRecorder.delete(it) }
+                            VoiceNoteRecorder.stopPreview()
+                            recordingPath = null
+                            recordingStatus = "Recording removed. Text-to-speech will be used."
+                        }) { Text("Clear") }
                     }
                 }
                 Text("When a recording is attached, WakeVoice plays it instead of its synthetic voice. Recordings stay on this phone.",
                     style = MaterialTheme.typography.bodySmall)
-                Text("Repeat-day abbreviations: Mon Tue Wed Thu Fri Sat Sun. Voice quality depends on your phone's installed speech engine.",
-                    style = MaterialTheme.typography.bodySmall)
+                Text("Repeat-day abbreviations: Mon Tue Wed Thu Fri Sat Sun.", style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
@@ -226,10 +236,19 @@ private fun CreateAlarmDialog(
                     "wed" to Calendar.WEDNESDAY, "thu" to Calendar.THURSDAY, "fri" to Calendar.FRIDAY, "sat" to Calendar.SATURDAY)
                 val days = repeatText.split(",", " ").mapNotNull { dayMap[it.trim().lowercase().take(3)] }.distinct()
                 val variants = variantsText.split("|").map { it.trim() }.filter { it.isNotBlank() }
-                onSave(hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30), recordingPath)
-            }) { Text("Save alarm") }
+                val alarm = AlarmItem(
+                    id = existing?.id ?: (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+                    hour = hour, minute = minute, label = label.ifBlank { "Alarm" },
+                    message = message.ifBlank { "Wake up!" }, enabled = existing?.enabled ?: true,
+                    repeatDays = days, messageVariants = variants, category = category,
+                    speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri,
+                    snoozeMinutes = (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30),
+                    recordingPath = recordingPath
+                )
+                onSave(alarm)
+            }) { Text(if (existing == null) "Save alarm" else "Save changes") }
         },
-        dismissButton = { TextButton(onClick = { if (isRecording) recorder.stopAndDiscard(); recordingPath?.let { VoiceNoteRecorder.delete(it) }; VoiceNoteRecorder.stopPreview(); onDismiss() }) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { discardDraft(); onDismiss() }) { Text("Cancel") } }
     )
 }
 
