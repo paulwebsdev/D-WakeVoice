@@ -113,6 +113,36 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
         alarms = updated.sortedBy { it.hour * 60 + it.minute }
         android.widget.Toast.makeText(context, type + " routine created with 3 daily alarms.", android.widget.Toast.LENGTH_LONG).show()
     }
+    val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    output.write(store.exportJson().toByteArray(Charsets.UTF_8))
+                } ?: error("Could not open the selected file.")
+            }.onSuccess {
+                android.widget.Toast.makeText(context, "Alarm backup exported.", android.widget.Toast.LENGTH_LONG).show()
+            }.onFailure {
+                android.widget.Toast.makeText(context, "Backup export failed.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("Could not read the selected backup.")
+                if (!store.importJson(raw)) error("This file is not a valid WakeVoice alarm backup.")
+                alarms.forEach { scheduler.cancel(it) }
+                val restored = store.getAll()
+                restored.filter { it.enabled }.forEach { scheduler.schedule(it) }
+                alarms = restored
+            }.onSuccess {
+                android.widget.Toast.makeText(context, "Alarm backup restored.", android.widget.Toast.LENGTH_LONG).show()
+            }.onFailure { error ->
+                android.widget.Toast.makeText(context, error.message ?: "Backup import failed.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val voiceAlarmLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (result.resultCode == android.app.Activity.RESULT_OK && !spoken.isNullOrBlank()) {
@@ -173,6 +203,8 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
                 TextButton(onClick = { showVoiceSettings = true }) { Text("Voice studio") }
                 TextButton(onClick = { historyEntries = AlarmHistoryStore(context).getAll(); showHistoryDialog = true }) { Text("Alarm history") }
                 TextButton(onClick = { showRoutineDialog = true }) { Text("Smart routines") }
+                TextButton(onClick = { exportBackupLauncher.launch("wakevoice-backup.json") }) { Text("Export backup") }
+                TextButton(onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/json", "text/plain")) }) { Text("Import backup") }
                 TextButton(onClick = {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
