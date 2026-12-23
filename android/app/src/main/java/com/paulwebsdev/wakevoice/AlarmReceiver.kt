@@ -21,7 +21,7 @@ class AlarmReceiver : BroadcastReceiver() {
             "motivational" -> "You can do this. "
             else -> ""
         }
-        SpeechController.speak(context, prefix + alarm.label + ". " + alarm.nextMessage())
+        AlarmPlaybackService.start(context, prefix + alarm.label + ". " + alarm.nextMessage())
         if (alarm.repeats()) AlarmScheduler(context).schedule(alarm)
     }
     companion object { const val EXTRA_ID = "alarm_id" }
