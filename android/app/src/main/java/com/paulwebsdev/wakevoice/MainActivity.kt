@@ -156,6 +156,8 @@ private fun CreateAlarmDialog(
     var sound by remember(existing?.id) { mutableStateOf(existing?.soundEnabled ?: true) }
     var vibration by remember(existing?.id) { mutableStateOf(existing?.vibrationEnabled ?: true) }
     var vibrationPattern by remember(existing?.id) { mutableStateOf(existing?.vibrationPattern ?: "Standard") }
+    var showVibrationPatterns by remember { mutableStateOf(false) }
+    var vibrationPattern by remember(existing?.id) { mutableStateOf(existing?.vibrationPattern ?: "Standard") }
     var ringtoneUri by remember(existing?.id) { mutableStateOf(existing?.ringtoneUri) }
     var snoozeText by remember(existing?.id) { mutableStateOf((existing?.snoozeMinutes ?: 5).toString()) }
     var recordingPath by remember(existing?.id) { mutableStateOf(existing?.recordingPath) }
@@ -201,6 +203,21 @@ private fun CreateAlarmDialog(
                         Text("Repeating vibration while the alarm rings", style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(checked = vibration, onCheckedChange = { vibration = it })
+                }
+                if (vibration) {
+                    Box {
+                        OutlinedButton(onClick = { showVibrationPatterns = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Vibration pattern: $vibrationPattern")
+                        }
+                        DropdownMenu(expanded = showVibrationPatterns, onDismissRequest = { showVibrationPatterns = false }) {
+                            listOf("Standard", "Pulse", "Heartbeat").forEach { pattern ->
+                                DropdownMenuItem(text = { Text(pattern) }, onClick = {
+                                    vibrationPattern = pattern
+                                    showVibrationPatterns = false
+                                })
+                            }
+                        }
+                    }
                 }
                 OutlinedTextField(value = vibrationPattern, onValueChange = { vibrationPattern = it },
                     label = { Text("Vibration pattern: Standard, Pulse or Heartbeat") }, singleLine = true)
@@ -255,7 +272,7 @@ private fun CreateAlarmDialog(
                     repeatDays = days, messageVariants = variants, category = category,
                     speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri,
                     snoozeMinutes = (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30),
-                    recordingPath = recordingPath, vibrationEnabled = vibration, vibrationPattern = vibrationPattern.trim().takeIf { it in listOf("Standard", "Pulse", "Heartbeat") } ?: "Standard"
+                    recordingPath = recordingPath, vibrationEnabled = vibration, vibrationPattern = vibrationPattern, vibrationPattern = vibrationPattern.trim().takeIf { it in listOf("Standard", "Pulse", "Heartbeat") } ?: "Standard"
                 )
                 onSave(alarm)
             }) { Text(if (existing == null) "Save alarm" else "Save changes") }
