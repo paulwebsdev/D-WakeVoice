@@ -482,12 +482,22 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
         AlertDialog(onDismissRequest = { voiceDraft = null },
             title = { Text("Confirm voice alarm") },
             text = { Text("Create an alarm for %02d:%02d?".format(draft.hour, draft.minute) +
-                if (draft.repeatDays.isNotEmpty()) "\nRepeats: " + draft.repeatDays.joinToString() else "") },
+                if (draft.repeatDays.isNotEmpty()) "\nRepeats: " + draft.repeatDays.joinToString()
+                else if (draft.tomorrow) "\nScheduled for tomorrow" else "\nScheduled for the next occurrence") },
             confirmButton = { Button(onClick = {
+                val scheduledAt = if (draft.tomorrow && draft.repeatDays.isEmpty()) {
+                    java.util.Calendar.getInstance().apply {
+                        add(java.util.Calendar.DAY_OF_YEAR, 1)
+                        set(java.util.Calendar.HOUR_OF_DAY, draft.hour)
+                        set(java.util.Calendar.MINUTE, draft.minute)
+                        set(java.util.Calendar.SECOND, 0)
+                        set(java.util.Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+                } else null
                 val alarm = AlarmItem(id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
                     hour = draft.hour, minute = draft.minute, label = draft.label,
                     message = "It's time for your ${draft.label.lowercase()}.",
-                    repeatDays = draft.repeatDays)
+                    repeatDays = draft.repeatDays, scheduledAtMillis = scheduledAt)
                 val saved = alarms + alarm
                 store.save(saved); scheduler.schedule(alarm); alarms = saved.sortedBy { it.hour * 60 + it.minute }
                 voiceDraft = null
