@@ -18,6 +18,7 @@ This document is the release gate for the Android app and its web companion. A s
 - [ ] Test alarms with the screen on, screen locked, app backgrounded and app removed from Recents.
 - [ ] Test exact-alarm permission granted and denied.
 - [ ] Test notification permission granted and denied on Android 13+.
+- [ ] Test Android 14+ full-screen alarm access granted and denied; verify the Device Readiness Centre links to the correct system setting.
 - [ ] Test reboot restoration, time changes, timezone changes and app updates.
 - [ ] Test one-time alarms, every repeat-day combination, snooze, dismiss and multiple alarms.
 - [ ] Test sound off/on, custom ringtone, TTS, personal recording, recording deletion and TTS fallback.
@@ -115,3 +116,5 @@ Keep a secure offline copy of the keystore and passwords. Losing the signing key
 - This is a successful debug build, not a signed release candidate. Device testing, signing secrets, signed release validation and store preparation remain open release gates.
 
 - [x] Update signed release automation to build both APK and AAB artifacts after the signing secrets are supplied.
+
+- [x] Add Android 14+ full-screen alarm access status and a direct settings shortcut to Device Readiness.
