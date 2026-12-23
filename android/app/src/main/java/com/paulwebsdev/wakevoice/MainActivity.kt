@@ -29,6 +29,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,12 +43,21 @@ class MainActivity : ComponentActivity() {
                 runCatching { startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)) }
             }
         }
-        setContent { MaterialTheme { WakeVoiceApp() } }
+        val appearance = getSharedPreferences("wakevoice_preferences", MODE_PRIVATE)
+        setContent {
+            var darkMode by remember { mutableStateOf(appearance.getBoolean("dark_mode", false)) }
+            MaterialTheme(colorScheme = if (darkMode) darkColorScheme() else lightColorScheme()) {
+                WakeVoiceApp(darkMode = darkMode, onToggleDarkMode = {
+                    darkMode = !darkMode
+                    appearance.edit().putBoolean("dark_mode", darkMode).apply()
+                })
+            }
+        }
     }
 }
 
 @Composable
-private fun WakeVoiceApp() {
+private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
     val context = LocalContext.current
     val store = remember { AlarmStore(context) }
     val scheduler = remember { AlarmScheduler(context) }
@@ -55,25 +65,62 @@ private fun WakeVoiceApp() {
     var showCreate by remember { mutableStateOf(false) }
     var showVoiceSettings by remember { mutableStateOf(false) }
     var editingAlarm by remember { mutableStateOf<AlarmItem?>(null) }
-    val date = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
+    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(30_000)
+        }
+    }
+    val date = remember(nowMillis) { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date(nowMillis)) }
+    val nextAlarm = remember(alarms, nowMillis) {
+        alarms.filter { it.enabled }.mapNotNull { alarm ->
+            nextAlarmTime(alarm, nowMillis)?.let { alarm to it }
+        }.minByOrNull { it.second.timeInMillis }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(20.dp)) {
-            Text("WakeVoice", style = MaterialTheme.typography.headlineLarge)
-            Text("Your reminders, spoken your way.", style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("WakeVoice", style = MaterialTheme.typography.headlineLarge)
+                    Text("Your reminders, spoken your way.", style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = onToggleDarkMode) { Text(if (darkMode) "Light mode" else "Dark mode") }
+            }
             Spacer(Modifier.height(20.dp))
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.padding(20.dp)) {
                     Text(date, style = MaterialTheme.typography.titleMedium)
-                    Text(SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date()), style = MaterialTheme.typography.displayMedium)
+                    Text(SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(nowMillis)), style = MaterialTheme.typography.displayMedium)
                     Text(if (alarms.any { it.enabled }) "You have ${alarms.count { it.enabled }} active alarm(s)." else "No active alarms yet.")
+                    Spacer(Modifier.height(8.dp))
+                    if (nextAlarm != null) {
+                        val remaining = (nextAlarm.second.timeInMillis - nowMillis).coerceAtLeast(0L)
+                        val hours = remaining / 3_600_000
+                        val minutes = (remaining % 3_600_000) / 60_000
+                        val whenText = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+                        Text("NEXT: ${nextAlarm.first.label} at ${SimpleDateFormat("EEE, hh:mm a", Locale.getDefault()).format(nextAlarm.second.time)} · in $whenText",
+                            style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        Text("No upcoming alarms. Create one when you're ready.", style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
             Spacer(Modifier.height(22.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("Your alarms", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = { showVoiceSettings = true }) { Text("Voice studio") }
+                TextButton(onClick = {
+                    val messages = listOf(
+                        "You do not have to do everything today. Just take the next step.",
+                        "Your future is built by the small actions you take today.",
+                        "Get up, take a breath, and give today your best effort.",
+                        "Progress is progress, no matter how small. Keep moving."
+                    )
+                    SpeechController.speak(context, messages.random())
+                }) { Text("Motivate me") }
                 TextButton(onClick = { SpeechController.speak(context, "Hello! This is WakeVoice. Your voice reminder is working.") }) { Text("Test voice") }
             }
             if (alarms.isEmpty()) {
@@ -332,4 +379,28 @@ private fun EditAlarmDialog(alarm: AlarmItem, onDismiss: () -> Unit, onSave: (Al
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
+}
+
+
+private fun nextAlarmTime(alarm: AlarmItem, nowMillis: Long): Calendar? {
+    if (!alarm.enabled) return null
+    val candidate = Calendar.getInstance().apply {
+        timeInMillis = nowMillis
+        set(Calendar.HOUR_OF_DAY, alarm.hour.coerceIn(0, 23))
+        set(Calendar.MINUTE, alarm.minute.coerceIn(0, 59))
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    if (alarm.repeatDays.isEmpty()) {
+        if (candidate.timeInMillis <= nowMillis) candidate.add(Calendar.DAY_OF_YEAR, 1)
+        return candidate
+    }
+    for (offset in 0..7) {
+        val day = Calendar.getInstance().apply {
+            timeInMillis = candidate.timeInMillis
+            add(Calendar.DAY_OF_YEAR, offset)
+        }
+        if (day.get(Calendar.DAY_OF_WEEK) in alarm.repeatDays && day.timeInMillis > nowMillis) return day
+    }
+    return null
 }
