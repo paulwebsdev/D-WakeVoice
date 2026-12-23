@@ -1,4 +1,5 @@
 (()=>{'use strict';
+let installPrompt=null;const installButton=document.getElementById('install-btn');window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;if(installButton)installButton.hidden=false});if(installButton)installButton.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true});window.addEventListener('appinstalled',()=>{if(installButton)installButton.hidden=true});
 const $=id=>document.getElementById(id),KEY='wakevoice.web.alarms.v1';let alarms=load(),voices=[];
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return[]}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(alarms));render()}
