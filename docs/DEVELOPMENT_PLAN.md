@@ -55,7 +55,7 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 ### E. Design and web companion
 - [ ] Polish dashboard, alarm editor, onboarding and empty states.
 - [ ] Add consistent WakeVoice icon/branding and light/dark theme support.
-- [x] Add PWA manifest, app icon and service-worker caching for the web companion shell.
+- [x] Add PWA manifest, app icon, service-worker caching and conditional install prompt for the web companion shell.
 - [ ] Improve web companion usability and complete installability checks on target browsers.
 - [ ] Clearly label browser alarms as best-effort and keep Android as the reliable alarm surface.
 
