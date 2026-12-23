@@ -143,6 +143,31 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
                     )
                     SpeechController.speak(context, messages.random())
                 }) { Text("Motivate me") }
+                TextButton(onClick = {
+                    val now = Calendar.getInstance()
+                    android.app.TimePickerDialog(context, { _, hour, minute ->
+                        val messages = listOf(
+                            "A new day is a new opportunity. Get up, focus, and take one meaningful step.",
+                            "You are capable of making progress today. Start small and keep going.",
+                            "Your goals deserve your effort. Wake up and give today your best.",
+                            "Do not wait for perfect conditions. Begin where you are and make today count."
+                        )
+                        val motivation = AlarmItem(
+                            id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+                            hour = hour, minute = minute, label = "Daily motivation",
+                            message = messages.first(), messageVariants = messages.drop(1),
+                            category = "Motivation", speakingStyle = "Motivational",
+                            repeatDays = listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
+                                Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY)
+                        )
+                        val updated = alarms.filterNot { it.label == "Daily motivation" && it.category == "Motivation" } + motivation
+                        store.save(updated)
+                        updated.filter { it.label == "Daily motivation" && it.category == "Motivation" && it.id != motivation.id }
+                            .forEach { scheduler.cancel(it) }
+                        scheduler.schedule(motivation)
+                        alarms = updated.sortedBy { it.hour * 60 + it.minute }
+                    }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), false).show()
+                }) { Text("Schedule motivation") }
                 TextButton(onClick = { SpeechController.speak(context, "Hello! This is WakeVoice. Your voice reminder is working.") }) { Text("Test voice") }
             }
             if (alarms.isEmpty()) {
