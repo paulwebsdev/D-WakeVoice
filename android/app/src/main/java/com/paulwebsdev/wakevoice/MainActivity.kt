@@ -7,9 +7,6 @@ import android.Manifest
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
-import android.media.MediaPlayer
-import android.media.MediaRecorder
-import android.Manifest
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.app.AlarmManager
@@ -124,7 +121,7 @@ private fun WakeVoiceApp() {
         alarms = alarms.map { if (it.id == changed.id) changed else it }; showEdit = false; editingAlarm = null
     })
     if (showCreate) {
-        CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, snoozeMinutes ->
+        CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, snoozeMinutes, recordingPath ->
             val alarm = AlarmItem((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), hour, minute,
                 label.ifBlank { "Alarm" }, message.ifBlank { "Wake up!" }, repeatDays = days,
                 messageVariants = variants, category = category, speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri, snoozeMinutes = snoozeMinutes, recordingPath = recordingPath)
