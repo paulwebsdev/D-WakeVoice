@@ -16,33 +16,39 @@
 ## Batch 4 — Speech engine
 - [x] Android TextToSpeech and test-voice action.
 - [x] Message variants and simple spoken-style prefixes.
-- [x] Speech rate/pitch controls in the engine.
-- [ ] UI voice selection, preview, and complete engine lifecycle verification.
+- [x] Speech rate/pitch engine support.
+- [ ] UI voice selection, preview and lifecycle verification.
 
 ## Batch 5 — Ringtones and recordings
-- [x] Optional use of the device's default alarm sound.
+- [x] Optional device default alarm sound.
 - [ ] User-selectable ringtones and audio preview.
 - [ ] Personal voice recording and playback.
 
-## Batch 6 — Android alarm reliability
-- [x] AlarmManager scheduling, receiver and exact-alarm fallback.
-- [x] Repeating alarm rescheduling.
-- [x] Restore scheduled alarms after reboot and time/time-zone changes.
-- [ ] Notification/full-screen alarm UI, foreground audio playback, snooze/dismiss, permission onboarding and OEM battery testing.
-- [ ] Verify delivery while locked, in Doze and after process termination.
+## Batch 6 — Alarm reliability
+- [x] AlarmManager scheduling and exact-alarm fallback.
+- [x] Repeating alarm rescheduling and boot/time restore.
+- [x] Foreground alarm playback service.
+- [x] High-priority alarm notification with snooze/dismiss actions.
+- [x] Full-screen ringing activity and lock-screen display flags.
+- [x] Notification permission request and exact-alarm settings onboarding.
+- [ ] Validate behavior on physical devices, Doze, locked screen and OEM battery restrictions.
+- [ ] Confirm Android 14+ full-screen intent access and notification settings.
 
 ## Batch 7 — Advanced reminders
-- [x] Random message variants.
-- [x] Categories and basic speaking-style presets.
-- [ ] More complete routines, snooze logic and editable saved alarms.
+- [x] Random message variants, categories and basic speaking-style presets.
+- [x] Five-minute snooze action.
+- [ ] Edit saved alarms, configurable snooze duration and routine builder.
 
 ## Batch 8 — Testing and accessibility
-- [x] Add initial unit tests for alarm formatting, repeat detection and message variants.
-- [ ] Run Gradle build and tests in CI.
+- [x] Initial unit tests for alarm formatting, repeat detection and message variants.
+- [ ] Confirm GitHub Actions build and unit tests pass.
 - [ ] Physical-device testing, accessibility and performance review.
 
 ## Batch 9 — Web companion
-- [ ] Next.js companion; browser alarms remain best-effort only.
+- [x] Responsive web dashboard and alarm CRUD.
+- [x] Browser speech voice preview and local browser storage.
+- [x] Render static-site deployment.
+- [ ] Optional PWA enhancements; browser alarms remain best-effort only.
 
 ## Batch 10 — Optional accounts and sync
 - [ ] Consider cloud sync only after the offline Android experience is reliable.
@@ -50,4 +56,4 @@
 ## Batch 11 — Release preparation
 - [ ] App icon, onboarding, privacy disclosures, signing and distribution.
 
-> Important: This is still an early prototype. Alarm storage uses SharedPreferences rather than Room. The default ringtone is used rather than a selectable sound library. Android background execution and audio delivery have not yet been validated on real devices, so do not rely on this build for critical alarms until reliability work and testing are complete.
+> Important: WakeVoice is still an early prototype. The Android changes are committed but have not yet been verified by a successful CI build or physical-device test. Alarm reliability varies by Android version and device manufacturer. Do not rely on this prototype for critical alarms until those tests pass. The web companion stores data in browser localStorage and cannot guarantee alarms while the browser is closed.
