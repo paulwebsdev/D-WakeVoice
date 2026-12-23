@@ -6,7 +6,7 @@ data class AlarmItem(
     val messageVariants: List<String> = emptyList(), val category: String = "General",
     val speakingStyle: String = "Calm", val soundEnabled: Boolean = true,
     val ringtoneUri: String? = null, val snoozeMinutes: Int = 5,
-    val recordingPath: String? = null
+    val recordingPath: String? = null, val vibrationEnabled: Boolean = true
 ) {
     fun timeText(): String = "%02d:%02d".format(hour, minute)
     fun nextMessage(): String = (listOf(message) + messageVariants).filter { it.isNotBlank() }.randomOrNull() ?: "Wake up!"
