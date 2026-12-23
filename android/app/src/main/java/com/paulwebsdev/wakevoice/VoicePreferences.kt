@@ -101,23 +101,47 @@ fun VoiceSettingsDialog(onDismiss: () -> Unit) {
                     Text("No voice recordings found on this phone.", style = MaterialTheme.typography.bodySmall)
                 } else {
                     recordings.forEach { file ->
-                        val owner = AlarmStore(context).getAll().firstOrNull { it.recordingPath == file.absolutePath }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).padding(vertical = 5.dp)) {
-                                Text(file.name, style = MaterialTheme.typography.bodySmall)
-                                Text(owner?.let { "Used by: ${it.label}" } ?: "Not attached to an alarm",
-                                    style = MaterialTheme.typography.labelSmall)
+                        val allAlarms = AlarmStore(context).getAll()
+                        val owner = allAlarms.firstOrNull { it.recordingPath == file.absolutePath }
+                        var proposedName by remember(file.absolutePath) { mutableStateOf(file.nameWithoutExtension) }
+                        Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                            Text(file.name, style = MaterialTheme.typography.bodySmall)
+                            Text(owner?.let { "Used by: ${it.label}" } ?: "Not attached to an alarm",
+                                style = MaterialTheme.typography.labelSmall)
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                OutlinedTextField(value = proposedName, onValueChange = { proposedName = it },
+                                    modifier = Modifier.weight(1f), singleLine = true, label = { Text("Recording name") })
+                                TextButton(onClick = {
+                                    val safe = proposedName.trim().replace(Regex("[^A-Za-z0-9_-]"), "_").take(32)
+                                    if (safe.isBlank()) {
+                                        libraryMessage = "Enter a valid recording name."
+                                    } else {
+                                        val target = File(file.parentFile, "$safe.m4a")
+                                        if (target.exists() && target.absolutePath != file.absolutePath) {
+                                            libraryMessage = "A recording with that name already exists."
+                                        } else if (target.absolutePath == file.absolutePath || file.renameTo(target)) {
+                                            if (owner != null) {
+                                                val updated = allAlarms.map { alarm ->
+                                                    if (alarm.recordingPath == file.absolutePath) alarm.copy(recordingPath = target.absolutePath) else alarm
+                                                }
+                                                AlarmStore(context).save(updated)
+                                            }
+                                            refreshRecordings()
+                                            libraryMessage = "Recording renamed."
+                                        } else libraryMessage = "Could not rename this recording."
+                                    }
+                                }) { Text("Rename") }
+                                TextButton(onClick = {
+                                    runCatching { VoiceNoteRecorder.preview(file.absolutePath); libraryMessage = "Playing ${file.name}" }
+                                        .onFailure { libraryMessage = "This recording could not be played." }
+                                }) { Text("Play") }
+                                TextButton(enabled = owner == null, onClick = {
+                                    VoiceNoteRecorder.stopPreview()
+                                    runCatching { file.delete() }
+                                    refreshRecordings()
+                                    libraryMessage = "Unassigned recording deleted."
+                                }) { Text("Delete") }
                             }
-                            TextButton(onClick = {
-                                runCatching { VoiceNoteRecorder.preview(file.absolutePath); libraryMessage = "Playing ${file.name}" }
-                                    .onFailure { libraryMessage = "This recording could not be played." }
-                            }) { Text("Play") }
-                            TextButton(enabled = owner == null, onClick = {
-                                VoiceNoteRecorder.stopPreview()
-                                runCatching { file.delete() }
-                                refreshRecordings()
-                                libraryMessage = "Unassigned recording deleted."
-                            }) { Text("Delete") }
                         }
                     }
                 }
