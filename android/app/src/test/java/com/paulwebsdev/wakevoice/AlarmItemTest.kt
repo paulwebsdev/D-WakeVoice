@@ -66,6 +66,14 @@ class AlarmItemTest {
     }
 
     @Test
+    fun flashlightIsOffByDefaultAndCanBeEnabled() {
+        val standard = AlarmItem(40, 7, 0, "Standard", "Wake")
+        val flash = AlarmItem(41, 7, 0, "Flash", "Wake", flashlightEnabled = true)
+        assertTrue(!standard.flashlightEnabled)
+        assertTrue(flash.flashlightEnabled)
+    }
+
+    @Test
     fun supportsCustomSnoozeDuration() {
         val alarm = AlarmItem(10, 8, 0, "Class", "Time for class", snoozeMinutes = 12)
         assertEquals(12, alarm.snoozeMinutes)
