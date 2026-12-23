@@ -58,6 +58,14 @@ class AlarmItemTest {
     }
 
     @Test
+    fun gradualVolumeIsOffByDefaultAndCanBeEnabled() {
+        val standard = AlarmItem(30, 7, 0, "Standard", "Wake")
+        val gradual = AlarmItem(31, 7, 0, "Gradual", "Wake", gradualVolumeEnabled = true)
+        assertTrue(!standard.gradualVolumeEnabled)
+        assertTrue(gradual.gradualVolumeEnabled)
+    }
+
+    @Test
     fun supportsCustomSnoozeDuration() {
         val alarm = AlarmItem(10, 8, 0, "Class", "Time for class", snoozeMinutes = 12)
         assertEquals(12, alarm.snoozeMinutes)
