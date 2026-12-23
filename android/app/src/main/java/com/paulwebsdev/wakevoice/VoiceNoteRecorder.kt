@@ -47,6 +47,7 @@ class VoiceNoteRecorder(private val context: Context) {
     }
 
     companion object {
+        fun delete(path: String) { runCatching { File(path).delete() } }
         private var previewPlayer: MediaPlayer? = null
         fun preview(path: String) {
             stopPreview()
