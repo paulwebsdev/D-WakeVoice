@@ -17,7 +17,8 @@
 - [x] Android TextToSpeech and test-voice action.
 - [x] Message variants and simple spoken-style prefixes.
 - [x] Speech rate/pitch engine support.
-- [ ] UI voice selection, preview and lifecycle verification.
+- [x] UI voice selection, installed voice preview and saved speech-speed preferences.
+- [ ] Complete engine lifecycle verification.
 
 ## Batch 5 — Ringtones and recordings
 - [x] Optional device default alarm sound.
