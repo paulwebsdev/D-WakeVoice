@@ -75,3 +75,17 @@ Record device model, Android version, date, test conditions, expected result, ac
 ## Release decision
 
 Do not call WakeVoice release-ready until CI passes for the exact release commit, a signed release build is produced, the physical-device matrix is completed, privacy and store declarations are accurate, and the release candidate has been reviewed.
+
+
+## December 23 feature review
+- [x] First-run onboarding and device reliability guidance implemented.
+- [x] Date-specific one-time reminders implemented using exact timestamps.
+- [x] Smart routine templates implemented (Morning, Study, Workout; three repeating alarms each).
+- [x] Alarm history viewer and local event storage implemented (100 most recent events).
+- [x] Voice Studio supports voice selection, rate, pitch, recording preview and recording library management.
+- [x] Android alarm settings can be exported/imported as a local JSON backup.
+- [x] Web companion supports local JSON backup import/export and alarm deletion.
+- [ ] Verify all new functionality on a physical itel A06.
+- [ ] Verify date-specific reminders across reboot, clock/time-zone changes, daylight-saving changes where applicable, and manufacturer battery management.
+- [ ] Verify web PWA import/export in supported mobile and desktop browsers.
+- [ ] Review release privacy wording and contact details before public launch.
