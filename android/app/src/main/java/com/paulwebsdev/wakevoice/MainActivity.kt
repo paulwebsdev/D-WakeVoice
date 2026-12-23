@@ -54,6 +54,8 @@ private fun WakeVoiceApp() {
     var alarms by remember { mutableStateOf(store.getAll()) }
     var showCreate by remember { mutableStateOf(false) }
     var showVoiceSettings by remember { mutableStateOf(false) }
+    var showEdit by remember { mutableStateOf(false) }
+    var editingAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     val date = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -98,6 +100,7 @@ private fun WakeVoiceApp() {
                                     alarms = alarms.map { if (it.id == alarm.id) changed else it }
                                     store.save(alarms)
                                 })
+                                TextButton(onClick = { editingAlarm = alarm; showEdit = true }) { Text("Edit") }
                                 TextButton(onClick = {
                                     scheduler.cancel(alarm)
                                     alarms = alarms.filterNot { it.id == alarm.id }
@@ -113,6 +116,10 @@ private fun WakeVoiceApp() {
         }
     }
     if (showVoiceSettings) VoiceSettingsDialog(onDismiss = { showVoiceSettings = false })
+    if (showEdit && editingAlarm != null) EditAlarmDialog(alarm = editingAlarm!!, onDismiss = { showEdit = false; editingAlarm = null }, onSave = { changed ->
+        val old = editingAlarm!!; scheduler.cancel(old); store.save(alarms.map { if (it.id == changed.id) changed else it }); scheduler.schedule(changed)
+        alarms = alarms.map { if (it.id == changed.id) changed else it }; showEdit = false; editingAlarm = null
+    })
     if (showCreate) {
         CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, snoozeMinutes ->
             val alarm = AlarmItem((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), hour, minute,
@@ -188,6 +195,33 @@ private fun CreateAlarmDialog(
                 val variants = variantsText.split("|").map { it.trim() }.filter { it.isNotBlank() }
                 onSave(hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30))
             }) { Text("Save alarm") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+private fun EditAlarmDialog(alarm: AlarmItem, onDismiss: () -> Unit, onSave: (AlarmItem) -> Unit) {
+    val context = LocalContext.current
+    var hour by remember(alarm.id) { mutableIntStateOf(alarm.hour) }
+    var minute by remember(alarm.id) { mutableIntStateOf(alarm.minute) }
+    var label by remember(alarm.id) { mutableStateOf(alarm.label) }
+    var message by remember(alarm.id) { mutableStateOf(alarm.message) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit alarm") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { TimePickerDialog(context, { _, h, m -> hour = h; minute = m }, hour, minute, false).show() },
+                    modifier = Modifier.fillMaxWidth()) { Text("Time: %02d:%02d".format(hour, minute)) }
+                OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text("Alarm name") }, singleLine = true)
+                OutlinedTextField(value = message, onValueChange = { message = it }, label = { Text("Spoken message") })
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(alarm.copy(hour = hour, minute = minute, label = label.ifBlank { "Alarm" }, message = message.ifBlank { "Wake up!" })) }) {
+                Text("Save changes")
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
