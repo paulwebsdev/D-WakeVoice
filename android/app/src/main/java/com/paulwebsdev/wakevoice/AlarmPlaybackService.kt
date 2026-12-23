@@ -34,6 +34,9 @@ class AlarmPlaybackService : Service() {
             ACTION_STOP -> { stopPlayback(); return START_NOT_STICKY }
             ACTION_SNOOZE -> { scheduleSnooze(); stopPlayback(); return START_NOT_STICKY }
         }
+        ringtone?.stop(); ringtone = null
+        runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null
+        tts?.stop(); tts?.shutdown(); tts = null
         message = intent?.getStringExtra(EXTRA_MESSAGE) ?: message
         alarmId = intent?.getIntExtra(EXTRA_ALARM_ID, -1) ?: -1
         soundEnabled = intent?.getBooleanExtra(EXTRA_SOUND_ENABLED, true) ?: true
