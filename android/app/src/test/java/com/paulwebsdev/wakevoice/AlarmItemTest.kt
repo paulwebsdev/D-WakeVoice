@@ -28,3 +28,16 @@ class AlarmItemTest {
         }
     }
 }
+
+    @Test
+    fun storesOptionalPersonalRecordingReference() {
+        val alarm = AlarmItem(9, 6, 30, "Breakfast", "Come and eat",
+            recordingPath = "/data/user/0/com.paulwebsdev.wakevoice/files/voice_notes/alarm_9.m4a")
+        assertEquals("/data/user/0/com.paulwebsdev.wakevoice/files/voice_notes/alarm_9.m4a", alarm.recordingPath)
+    }
+
+    @Test
+    fun supportsCustomSnoozeDuration() {
+        val alarm = AlarmItem(10, 8, 0, "Class", "Time for class", snoozeMinutes = 12)
+        assertEquals(12, alarm.snoozeMinutes)
+    }
