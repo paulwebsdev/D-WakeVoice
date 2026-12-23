@@ -1,6 +1,7 @@
 package com.paulwebsdev.wakevoice
 
 import android.content.Context
+import android.media.MediaPlayer
 import android.media.MediaRecorder
 import java.io.File
 
@@ -43,5 +44,24 @@ class VoiceNoteRecorder(private val context: Context) {
         recorder = null
         output?.delete()
         output = null
+    }
+
+    companion object {
+        private var previewPlayer: MediaPlayer? = null
+        fun preview(path: String) {
+            stopPreview()
+            runCatching {
+                previewPlayer = MediaPlayer().apply {
+                    setDataSource(path)
+                    setOnCompletionListener { it.release(); if (previewPlayer === it) previewPlayer = null }
+                    setOnPreparedListener { it.start() }
+                    prepareAsync()
+                }
+            }
+        }
+        fun stopPreview() {
+            runCatching { previewPlayer?.stop(); previewPlayer?.release() }
+            previewPlayer = null
+        }
     }
 }
