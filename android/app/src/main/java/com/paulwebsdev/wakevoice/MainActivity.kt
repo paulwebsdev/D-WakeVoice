@@ -108,6 +108,8 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
                     }
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            DeviceReadinessCard()
             Spacer(Modifier.height(22.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("Your alarms", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -181,6 +183,57 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             showCreate = false
             editingAlarm = null
         })
+    }
+}
+
+
+@Composable
+private fun DeviceReadinessCard() {
+    val context = LocalContext.current
+    val alarmManager = remember { context.getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager }
+    val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
+        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    val exactAlarmsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+    val powerManager = remember { context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager }
+    val batteryUnrestricted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+        powerManager.isIgnoringBatteryOptimizations(context.packageName)
+    val allReady = notificationsAllowed && exactAlarmsAllowed
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("Device readiness", style = MaterialTheme.typography.titleMedium)
+            Text(if (allReady) "Core alarm permissions look ready." else "Check these settings so alarms can alert correctly.",
+                style = MaterialTheme.typography.bodySmall)
+            ReadinessLine("Notifications", notificationsAllowed, if (notificationsAllowed) "Allowed" else "Not allowed")
+            ReadinessLine("Exact alarms", exactAlarmsAllowed, if (exactAlarmsAllowed) "Available" else "Needs permission")
+            ReadinessLine("Battery optimisation", batteryUnrestricted,
+                if (batteryUnrestricted) "Unrestricted" else "May delay alarms on some phones")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = {
+                    val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM else Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+                    runCatching {
+                        context.startActivity(Intent(action).apply {
+                            if (action == Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                data = Uri.parse("package:" + context.packageName)
+                        })
+                    }
+                }, modifier = Modifier.weight(1f)) { Text("Alarm access") }
+                OutlinedButton(onClick = {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                }, modifier = Modifier.weight(1f)) { Text("Battery settings") }
+            }
+            Text("For best reliability, allow notifications and exact alarms. If your phone delays alarms, review its battery and background-app settings. WakeVoice cannot turn on a completely powered-off phone.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ReadinessLine(label: String, ready: Boolean, status: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(status, style = MaterialTheme.typography.labelMedium,
+            color = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
     }
 }
 
