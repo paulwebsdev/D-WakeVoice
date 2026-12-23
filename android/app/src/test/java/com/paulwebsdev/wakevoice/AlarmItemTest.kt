@@ -2,6 +2,7 @@ package com.paulwebsdev.wakevoice
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import java.util.Calendar
 import org.junit.Test
 
 class AlarmItemTest {
@@ -77,5 +78,50 @@ class AlarmItemTest {
     fun supportsCustomSnoozeDuration() {
         val alarm = AlarmItem(10, 8, 0, "Class", "Time for class", snoozeMinutes = 12)
         assertEquals(12, alarm.snoozeMinutes)
+    }
+}
+
+
+class AlarmTimeCalculationTest {
+    @Test
+    fun oneTimeAlarmUsesTodayWhenStillAhead() {
+        val now = Calendar.getInstance().apply {
+            clear()
+            set(2025, Calendar.JANUARY, 6, 8, 0, 0)
+        }
+        val alarm = AlarmItem(101, 9, 15, "Morning", "Wake")
+        val next = nextAlarmTime(alarm, now.timeInMillis)!!
+        assertEquals(2025, next.get(Calendar.YEAR))
+        assertEquals(Calendar.JANUARY, next.get(Calendar.MONTH))
+        assertEquals(6, next.get(Calendar.DAY_OF_MONTH))
+        assertEquals(9, next.get(Calendar.HOUR_OF_DAY))
+        assertEquals(15, next.get(Calendar.MINUTE))
+    }
+
+    @Test
+    fun oneTimeAlarmMovesToTomorrowWhenTimeHasPassed() {
+        val now = Calendar.getInstance().apply {
+            clear()
+            set(2025, Calendar.JANUARY, 6, 10, 0, 0)
+        }
+        val alarm = AlarmItem(102, 9, 15, "Morning", "Wake")
+        val next = nextAlarmTime(alarm, now.timeInMillis)!!
+        assertEquals(7, next.get(Calendar.DAY_OF_MONTH))
+        assertEquals(9, next.get(Calendar.HOUR_OF_DAY))
+    }
+
+    @Test
+    fun repeatingAlarmFindsNextSelectedWeekday() {
+        val now = Calendar.getInstance().apply {
+            clear()
+            set(2025, Calendar.JANUARY, 6, 8, 0, 0)
+        }
+        val alarm = AlarmItem(103, 7, 30, "Wednesday", "Wake",
+            repeatDays = listOf(Calendar.WEDNESDAY))
+        val next = nextAlarmTime(alarm, now.timeInMillis)!!
+        assertEquals(Calendar.WEDNESDAY, next.get(Calendar.DAY_OF_WEEK))
+        assertEquals(8, next.get(Calendar.DAY_OF_MONTH))
+        assertEquals(7, next.get(Calendar.HOUR_OF_DAY))
+        assertEquals(30, next.get(Calendar.MINUTE))
     }
 }
