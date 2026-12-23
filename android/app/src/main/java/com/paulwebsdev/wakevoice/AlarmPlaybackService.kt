@@ -200,6 +200,7 @@ class AlarmPlaybackService : Service() {
 
     private fun stopPlayback() {
         ringtone?.stop(); ringtone = null
+        stopVibration()
         runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null
         tts?.stop(); tts?.shutdown(); tts = null
         releaseWakeLock()
