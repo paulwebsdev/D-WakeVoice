@@ -218,7 +218,7 @@ private fun CreateAlarmDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
+            Button(enabled = !isRecording, onClick = {
                 val dayMap = mapOf("sun" to Calendar.SUNDAY, "mon" to Calendar.MONDAY, "tue" to Calendar.TUESDAY,
                     "wed" to Calendar.WEDNESDAY, "thu" to Calendar.THURSDAY, "fri" to Calendar.FRIDAY, "sat" to Calendar.SATURDAY)
                 val days = repeatText.split(",", " ").mapNotNull { dayMap[it.trim().lowercase().take(3)] }.distinct()
@@ -226,7 +226,7 @@ private fun CreateAlarmDialog(
                 onSave(hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30), recordingPath)
             }) { Text("Save alarm") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { if (isRecording) recorder.stopAndDiscard(); recordingPath?.let { VoiceNoteRecorder.delete(it) }; VoiceNoteRecorder.stopPreview(); onDismiss() }) { Text("Cancel") } }
     )
 }
 
