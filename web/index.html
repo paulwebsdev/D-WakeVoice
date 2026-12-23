@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10121b">
+  <meta name="description" content="WakeVoice — alarms that speak your plans into action.">
+  <title>WakeVoice — Wake up with purpose</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#"><span class="brand-mark">W</span><span>Wake<span class="brand-light">Voice</span><small>WAKE UP WITH PURPOSE</small></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-item active"><span>◷</span> My alarms <b id="nav-count">0</b></button>
+      <button class="nav-item" id="voice-nav"><span>♫</span> Voice studio</button>
+      <div class="sidebar-bottom">
+        <div class="tip-card"><span class="tip-icon">✦</span><strong>Make mornings yours.</strong><p>Your plans sound better when you hear them out loud.</p></div>
+        <div class="profile"><div class="avatar">P</div><div><strong>Personal space</strong><small>Stored on this device</small></div><span class="status-dot"></span></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><span class="eyebrow">YOUR PERSONAL WAKE-UP SYSTEM</span><h1>Good morning<span class="accent">.</span></h1><p class="subheading">Turn the things you need to do into a voice that gets you moving.</p></div><div class="top-actions"><span class="local-badge"><i></i> Local mode</span><button class="icon-button" id="help-btn" aria-label="Help">?</button></div></header>
+      <section class="hero-panel">
+        <div class="hero-copy"><span class="eyebrow light">A BETTER WAY TO WAKE UP</span><h2>Your day.<br><em>Your voice.</em><br>Your rules.</h2><p>Set an alarm that doesn't just ring. Let it remind you exactly why you're getting up.</p><button class="primary-button" id="hero-add">＋ Create an alarm <span>→</span></button></div>
+        <div class="hero-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orb-core"><span>W</span><i>✦</i></div><div class="floating-note note-one">♫ &nbsp; Wake up, let's go!</div><div class="floating-note note-two">06:00 <small>YOUR NEXT CHAPTER</small></div><div class="spark spark-one">✦</div><div class="spark spark-two">✧</div></div>
+      </section>
+      <section class="stats-grid">
+        <article class="stat-card"><span class="stat-icon purple">◷</span><div><small>ACTIVE ALARMS</small><strong id="active-count">0</strong></div></article>
+        <article class="stat-card"><span class="stat-icon mint">♫</span><div><small>VOICE REMINDERS</small><strong id="voice-count">0</strong></div></article>
+        <article class="stat-card"><span class="stat-icon orange">✦</span><div><small>NEXT UP</small><strong class="next-stat" id="next-up">No alarms</strong></div></article>
+      </section>
+      <section class="alarms-section"><div class="section-heading"><div><span class="eyebrow">STAY ON TRACK</span><h2>Your alarms <span id="list-total">(0)</span></h2></div><button class="outline-button" id="add-btn">＋ New alarm</button></div><div id="alarm-list" class="alarm-list"></div><div id="empty-state" class="empty-state"><div class="empty-icon">◷</div><h3>Your next morning starts here.</h3><p>Create your first voice alarm and give tomorrow a plan.</p><button class="primary-button" id="empty-add">Create your first alarm →</button></div></section>
+      <footer><span>WAKEVOICE <b>·</b> BUILT FOR YOUR EVERY DAY</span><span>Alarms are saved on this device</span></footer>
+    </main>
+  </div>
+  <div class="modal-backdrop" id="alarm-modal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><div><span class="eyebrow">MAKE IT PERSONAL</span><h2 id="modal-title">Create an alarm</h2></div><button class="icon-button close-modal" aria-label="Close">×</button></div><form id="alarm-form"><input type="hidden" id="alarm-id"><div class="form-grid"><label class="wide">Alarm time<input id="alarm-time" type="time" value="07:00" required></label><label>Alarm name<input id="alarm-label" maxlength="40" placeholder="e.g. Morning workout" required></label><label>Category<select id="alarm-category"><option>Personal</option><option>Work</option><option>Study</option><option>Fitness</option><option>Health</option><option>Reminder</option></select></label><label class="wide">What should WakeVoice say?<textarea id="alarm-message" rows="2" maxlength="180" placeholder="Wake up. It's time to get moving." required></textarea></label><label class="wide">Alternative messages <small class="hint">Optional — separate each message with a new line.</small><textarea id="alarm-variants" rows="2" placeholder="Come on, you've got this!&#10;A new day is waiting."></textarea></label><label>Voice<select id="voice-select"><option value="">Device default voice</option></select></label><label>Speaking speed <div class="range-line"><input id="speech-rate" type="range" min="0.7" max="1.4" step="0.1" value="1"><output id="rate-value">1.0×</output></div></label></div><div class="days-picker"><span>REPEAT</span><div id="days"><button type="button" data-day="1">M</button><button type="button" data-day="2">T</button><button type="button" data-day="3">W</button><button type="button" data-day="4">T</button><button type="button" data-day="5">F</button><button type="button" data-day="6">S</button><button type="button" data-day="0">S</button></div><small>Choose no days for a one-time alarm.</small></div><div class="form-footer"><button type="button" class="outline-button" id="preview-btn">♫ Preview voice</button><button type="submit" class="primary-button" id="save-alarm">Save alarm →</button></div></form></section></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
