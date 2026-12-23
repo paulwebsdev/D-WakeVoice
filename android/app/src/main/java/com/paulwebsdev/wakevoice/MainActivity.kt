@@ -72,10 +72,47 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
     var voiceError by remember { mutableStateOf<String?>(null) }
     var showWeatherDialog by remember { mutableStateOf(false) }
     var showHistoryDialog by remember { mutableStateOf(false) }
+    var showRoutineDialog by remember { mutableStateOf(false) }
     var historyEntries by remember { mutableStateOf(AlarmHistoryStore(context).getAll()) }
     var weatherCity by remember { mutableStateOf(context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE).getString("weather_city", "") ?: "") }
     var weatherStatus by remember { mutableStateOf("") }
     var weatherBusy by remember { mutableStateOf(false) }
+    fun addRoutine(type: String, hour: Int, minute: Int) {
+        val plan = when (type) {
+            "Study" -> listOf(
+                "Start studying" to "Begin your study session. Put distractions away and focus on one topic.",
+                "Take a short break" to "Time for a short break. Stretch, drink water, and rest your eyes.",
+                "Return to study" to "Break time is over. Return to your study plan and keep making progress."
+            )
+            "Workout" -> listOf(
+                "Get ready to exercise" to "It's time to prepare for your workout. Get your water and exercise gear.",
+                "Start your workout" to "Your workout starts now. Warm up and give it your best effort.",
+                "Cool down" to "Time to cool down, stretch gently, and recover."
+            )
+            else -> listOf(
+                "Wake up" to "Good morning. Get up, open the curtains, and start your day.",
+                "Get ready" to "Time to get ready. Prepare what you need for the day.",
+                "Leave or begin work" to "It's time to begin your main task or leave for the day."
+            )
+        }
+        val repeatDays = listOf(Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
+            Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY)
+        val created = plan.mapIndexed { index, pair ->
+            val totalMinutes = hour * 60 + minute + index * 30
+            AlarmItem(
+                id = ((System.currentTimeMillis() + index * 17L) % Int.MAX_VALUE).toInt(),
+                hour = (totalMinutes / 60) % 24, minute = totalMinutes % 60,
+                label = type + " routine · " + pair.first, message = pair.second,
+                category = "Routine", speakingStyle = if (type == "Workout") "Energetic" else "Calm",
+                repeatDays = repeatDays
+            )
+        }
+        val updated = alarms + created
+        store.save(updated)
+        created.forEach { scheduler.schedule(it) }
+        alarms = updated.sortedBy { it.hour * 60 + it.minute }
+        android.widget.Toast.makeText(context, type + " routine created with 3 daily alarms.", android.widget.Toast.LENGTH_LONG).show()
+    }
     val voiceAlarmLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (result.resultCode == android.app.Activity.RESULT_OK && !spoken.isNullOrBlank()) {
@@ -135,6 +172,7 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
                 Text("Your alarms", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(end = 8.dp))
                 TextButton(onClick = { showVoiceSettings = true }) { Text("Voice studio") }
                 TextButton(onClick = { historyEntries = AlarmHistoryStore(context).getAll(); showHistoryDialog = true }) { Text("Alarm history") }
+                TextButton(onClick = { showRoutineDialog = true }) { Text("Smart routines") }
                 TextButton(onClick = {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -253,6 +291,27 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = { editingAlarm = null; showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
         }
+    }
+    if (showRoutineDialog) {
+        AlertDialog(
+            onDismissRequest = { showRoutineDialog = false },
+            title = { Text("Create a smart routine") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Choose a routine. WakeVoice will create three repeating alarms, spaced 30 minutes apart, starting at the time you choose.")
+                    listOf("Morning", "Study", "Workout").forEach { type ->
+                        OutlinedButton(onClick = {
+                            showRoutineDialog = false
+                            android.app.TimePickerDialog(context, { _, hour, minute ->
+                                addRoutine(type, hour, minute)
+                            }, if (type == "Study") 17 else 6,
+                                if (type == "Study") 0 else 30, false).show()
+                        }, modifier = Modifier.fillMaxWidth()) { Text(type + " routine") }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showRoutineDialog = false }) { Text("Cancel") } }
+        )
     }
     if (showHistoryDialog) {
         AlertDialog(
