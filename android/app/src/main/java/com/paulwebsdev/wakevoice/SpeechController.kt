@@ -6,14 +6,14 @@ import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
 object SpeechController {
-    fun speak(context: Context, message: String, rate: Float = 0.95f, pitch: Float = 1.0f) {
+    fun speak(context: Context, message: String, rate: Float? = null, pitch: Float = 1.0f) {
         var engine: TextToSpeech? = null
         engine = TextToSpeech(context.applicationContext) { status ->
             val tts = engine ?: return@TextToSpeech
             if (status == TextToSpeech.SUCCESS) {
                 tts.language = Locale.getDefault()
                 VoicePreferences.apply(context, tts)
-                tts.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
+                rate?.let { tts.setSpeechRate(it.coerceIn(0.5f, 2.0f)) }
                 tts.setPitch(pitch.coerceIn(0.5f, 2.0f))
                 tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) = Unit
