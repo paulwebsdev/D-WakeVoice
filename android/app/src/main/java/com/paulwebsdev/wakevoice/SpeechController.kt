@@ -2,21 +2,27 @@ package com.paulwebsdev.wakevoice
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
 object SpeechController {
-    fun speak(context: Context, message: String, onReady: (() -> Unit)? = null) {
+    fun speak(context: Context, message: String, rate: Float = 0.95f, pitch: Float = 1.0f) {
         var engine: TextToSpeech? = null
         engine = TextToSpeech(context.applicationContext) { status ->
             val tts = engine ?: return@TextToSpeech
             if (status == TextToSpeech.SUCCESS) {
                 tts.language = Locale.getDefault()
-                tts.setSpeechRate(0.95f)
-                tts.speak(message, TextToSpeech.QUEUE_FLUSH, null, "wakevoice-${System.currentTimeMillis()}")
-                onReady?.invoke()
-            } else {
-                tts.shutdown()
-            }
+                tts.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
+                tts.setPitch(pitch.coerceIn(0.5f, 2.0f))
+                tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) = Unit
+                    override fun onDone(utteranceId: String?) { tts.shutdown() }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { tts.shutdown() }
+                    override fun onError(utteranceId: String?, errorCode: Int) { tts.shutdown() }
+                })
+                tts.speak(message, TextToSpeech.QUEUE_FLUSH, null, "wakevoice-" + System.currentTimeMillis())
+            } else tts.shutdown()
         }
     }
 }
