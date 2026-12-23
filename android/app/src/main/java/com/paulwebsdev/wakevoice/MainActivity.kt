@@ -92,6 +92,7 @@ private fun WakeVoiceApp() {
                                     Text(alarm.category + " • " + alarm.speakingStyle +
                                         (if (alarm.repeats()) " • Repeats weekly" else " • One time") +
                                         (if (alarm.recordingPath != null) " • My voice" else "") +
+                                        (if (alarm.vibrationEnabled) " • Vibration" else "") +
                                         " • Snooze " + alarm.snoozeMinutes + "m",
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                 }
@@ -153,6 +154,7 @@ private fun CreateAlarmDialog(
     var category by remember(existing?.id) { mutableStateOf(existing?.category ?: "General") }
     var style by remember(existing?.id) { mutableStateOf(existing?.speakingStyle ?: "Calm") }
     var sound by remember(existing?.id) { mutableStateOf(existing?.soundEnabled ?: true) }
+    var vibration by remember(existing?.id) { mutableStateOf(existing?.vibrationEnabled ?: true) }
     var ringtoneUri by remember(existing?.id) { mutableStateOf(existing?.ringtoneUri) }
     var snoozeText by remember(existing?.id) { mutableStateOf((existing?.snoozeMinutes ?: 5).toString()) }
     var recordingPath by remember(existing?.id) { mutableStateOf(existing?.recordingPath) }
@@ -191,6 +193,13 @@ private fun CreateAlarmDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Play alarm sound", modifier = Modifier.weight(1f))
                     Switch(checked = sound, onCheckedChange = { sound = it })
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Vibration alert")
+                        Text("Repeating vibration while the alarm rings", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = vibration, onCheckedChange = { vibration = it })
                 }
                 OutlinedButton(onClick = {
                     val pick = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -243,7 +252,7 @@ private fun CreateAlarmDialog(
                     repeatDays = days, messageVariants = variants, category = category,
                     speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri,
                     snoozeMinutes = (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30),
-                    recordingPath = recordingPath
+                    recordingPath = recordingPath, vibrationEnabled = vibration
                 )
                 onSave(alarm)
             }) { Text(if (existing == null) "Save alarm" else "Save changes") }
