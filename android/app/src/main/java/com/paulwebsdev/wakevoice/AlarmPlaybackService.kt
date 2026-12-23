@@ -100,10 +100,11 @@ class AlarmPlaybackService : Service() {
     }
 
     private fun playRecordedVoice() {
+        val path = recordingPath ?: run { speak(); return }
         runCatching {
             recordedPlayer?.release()
             recordedPlayer = MediaPlayer().apply {
-                setDataSource(recordingPath)
+                setDataSource(path)
                 isLooping = true
                 setOnErrorListener { _, _, _ -> stopPlayback(); true }
                 prepare()
