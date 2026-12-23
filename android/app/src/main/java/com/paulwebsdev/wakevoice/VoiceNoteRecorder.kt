@@ -1,0 +1,47 @@
+package com.paulwebsdev.wakevoice
+
+import android.content.Context
+import android.media.MediaRecorder
+import java.io.File
+
+class VoiceNoteRecorder(private val context: Context) {
+    private var recorder: MediaRecorder? = null
+    private var output: File? = null
+
+    fun start(alarmId: Int) {
+        stopAndDiscard()
+        val folder = File(context.filesDir, "voice_notes").apply { mkdirs() }
+        output = File(folder, "alarm_$alarmId.m4a")
+        val mediaRecorder = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+        recorder = mediaRecorder
+        mediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+        mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+        mediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+        mediaRecorder.setAudioEncodingBitRate(128000)
+        mediaRecorder.setAudioSamplingRate(44100)
+        mediaRecorder.setOutputFile(output!!.absolutePath)
+        mediaRecorder.prepare()
+        mediaRecorder.start()
+    }
+
+    fun stop(): String? {
+        val current = recorder ?: return null
+        return try {
+            current.stop()
+            output?.absolutePath
+        } catch (_: Exception) {
+            output?.delete()
+            null
+        } finally {
+            current.release()
+            recorder = null
+        }
+    }
+
+    fun stopAndDiscard() {
+        recorder?.let { runCatching { it.stop() }; runCatching { it.release() } }
+        recorder = null
+        output?.delete()
+        output = null
+    }
+}
