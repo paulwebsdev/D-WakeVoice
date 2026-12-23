@@ -29,7 +29,6 @@ class AlarmPlaybackService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var vibrationEnabled: Boolean = true
     private var vibrationPattern: String = "Standard"
-    private var vibrationPattern: String = "Standard"
     private var vibrator: Vibrator? = null
     private val channelId = "wakevoice_alarm_playback"
 
@@ -50,7 +49,6 @@ class AlarmPlaybackService : Service() {
         ringtoneUri = intent?.getStringExtra(EXTRA_RINGTONE_URI)
         recordingPath = intent?.getStringExtra(EXTRA_RECORDING_PATH)
         vibrationEnabled = intent?.getBooleanExtra(EXTRA_VIBRATION_ENABLED, true) ?: true
-        vibrationPattern = intent?.getStringExtra(EXTRA_VIBRATION_PATTERN) ?: "Standard"
         vibrationPattern = intent?.getStringExtra(EXTRA_VIBRATION_PATTERN) ?: "Standard"
         snoozeMinutes = (intent?.getIntExtra(EXTRA_SNOOZE_MINUTES, 5) ?: 5).coerceIn(1, 30)
         startForeground(NOTIFICATION_ID, buildNotification())
@@ -176,11 +174,9 @@ class AlarmPlaybackService : Service() {
             putExtra(EXTRA_RINGTONE_URI, ringtoneUri)
             putExtra(EXTRA_SNOOZE_MINUTES, snoozeMinutes)
             putExtra(EXTRA_RECORDING_PATH, recordingPath)
-            putExtra(EXTRA_VIBRATION_ENABLED, vibrationEnabled); putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
+            putExtra(EXTRA_VIBRATION_ENABLED, vibrationEnabled)
             putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
-                putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
-            putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
-        }
+            }
         val pending = PendingIntent.getForegroundService(this, 9010, next,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -232,7 +228,6 @@ class AlarmPlaybackService : Service() {
         const val EXTRA_RECORDING_PATH = "recording_path"
         const val EXTRA_VIBRATION_ENABLED = "vibration_enabled"
         const val EXTRA_VIBRATION_PATTERN = "vibration_pattern"
-        const val EXTRA_VIBRATION_PATTERN = "vibration_pattern"
         const val ACTION_START = "com.paulwebsdev.wakevoice.START_ALARM"
         const val ACTION_STOP = "com.paulwebsdev.wakevoice.STOP_ALARM"
         const val ACTION_SNOOZE = "com.paulwebsdev.wakevoice.SNOOZE_ALARM"
@@ -246,6 +241,7 @@ class AlarmPlaybackService : Service() {
                 putExtra(EXTRA_SOUND_ENABLED, soundEnabled); putExtra(EXTRA_RINGTONE_URI, ringtoneUri)
                 putExtra(EXTRA_SNOOZE_MINUTES, snoozeMinutes); putExtra(EXTRA_RECORDING_PATH, recordingPath)
                 putExtra(EXTRA_VIBRATION_ENABLED, vibrationEnabled)
+                putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
             }
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
         }
