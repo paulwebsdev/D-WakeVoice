@@ -38,14 +38,15 @@ fun VoiceSettingsDialog(onDismiss: () -> Unit) {
     var rate by remember { mutableFloatStateOf(VoicePreferences.rate(context)) }
     var engine by remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(context) {
-        lateinit var instance: TextToSpeech
-        instance = TextToSpeech(context) { status ->
+        val holder = arrayOfNulls<TextToSpeech>(1)
+        val instance = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                val all = instance.voices?.toList().orEmpty()
+                val all = holder[0]?.voices?.toList().orEmpty()
                 val sameLanguage = all.filter { it.locale.language == Locale.getDefault().language }
                 available = (sameLanguage.ifEmpty { all }).sortedBy { it.name }
             }
         }
+        holder[0] = instance
         engine = instance
         onDispose { instance.stop(); instance.shutdown(); engine = null }
     }
