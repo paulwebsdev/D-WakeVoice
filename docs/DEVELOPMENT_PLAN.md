@@ -70,6 +70,18 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 - [ ] Prepare Play Store listing assets and release checklist.
 - [ ] Keep cloud sync optional and defer it until local reliability is proven.
 
+
+### Additional implementation batch — December 23, 2026
+- [x] Add an in-app device-readiness panel for notification permission, exact-alarm access and battery-optimization status, with shortcuts to Android settings.
+- [x] Add safe local voice-recording renaming; update alarm references when an assigned recording is renamed.
+- [x] Add environment-variable-based release signing configuration. Signing secrets and keystore files are not stored in the repository.
+- [ ] Verify the new readiness panel and recording rename flow on Android devices.
+- [ ] Verify Gradle release configuration with a locally generated test keystore; never place signing credentials in source control.
+- [ ] Add spoken weather with explicit location consent or manual location selection.
+- [ ] Add voice-command alarm creation with confirmation before saving.
+- [ ] Add scheduled daily motivation, further onboarding and editor/settings polish.
+- [ ] Finish web installability checks and final privacy/store listing material.
+
 ## Definition of done
 WakeVoice is ready for a public beta only when:
 1. Latest CI passes unit tests and APK assembly.
@@ -79,6 +91,8 @@ WakeVoice is ready for a public beta only when:
 5. Privacy disclosures and release branding are present.
 
 ## Current verification status
+Android CI run #126 is pending for the latest recording-library change; run #125 is also in progress for the device-readiness panel. Previous run #124 passed for commit `f7a3d1c`, but does not include these latest changes. Do not describe the current commit as verified until its CI run passes. Physical-device testing has not been confirmed. Do not describe the prototype as release-ready until the definition of done is met.
+
 Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK assembly and artifact upload for flashlight alerts and enhanced ringing-screen controls. Additional dashboard, theme, next-alarm calculation, regression-test and web-companion changes have since been committed; their latest CI run must pass before they are considered verified. Physical-device testing has not been confirmed. Do not describe the current prototype as release-ready until the definition of done is met.
 
 
