@@ -93,6 +93,7 @@ private fun WakeVoiceApp() {
                                         (if (alarm.repeats()) " • Repeats weekly" else " • One time") +
                                         (if (alarm.recordingPath != null) " • My voice" else "") +
                                         (if (alarm.vibrationEnabled) " • " + alarm.vibrationPattern + " vibration" else "") +
+                                        (if (alarm.gradualVolumeEnabled) " • Gradual volume" else "") +
                                         " • Snooze " + alarm.snoozeMinutes + "m",
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                 }
@@ -157,6 +158,7 @@ private fun CreateAlarmDialog(
     var vibration by remember(existing?.id) { mutableStateOf(existing?.vibrationEnabled ?: true) }
     var vibrationPattern by remember(existing?.id) { mutableStateOf(existing?.vibrationPattern ?: "Standard") }
     var showVibrationPatterns by remember { mutableStateOf(false) }
+    var gradualVolume by remember(existing?.id) { mutableStateOf(existing?.gradualVolumeEnabled ?: false) }
     var ringtoneUri by remember(existing?.id) { mutableStateOf(existing?.ringtoneUri) }
     var snoozeText by remember(existing?.id) { mutableStateOf((existing?.snoozeMinutes ?: 5).toString()) }
     var recordingPath by remember(existing?.id) { mutableStateOf(existing?.recordingPath) }
@@ -218,6 +220,13 @@ private fun CreateAlarmDialog(
                         }
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Gradual volume")
+                        Text("Start softly and rise over about 30 seconds", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = gradualVolume, onCheckedChange = { gradualVolume = it })
+                }
                 OutlinedButton(onClick = {
                     val pick = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                         putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
@@ -269,7 +278,8 @@ private fun CreateAlarmDialog(
                     repeatDays = days, messageVariants = variants, category = category,
                     speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri,
                     snoozeMinutes = (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30),
-                    recordingPath = recordingPath, vibrationEnabled = vibration, vibrationPattern = vibrationPattern
+                    recordingPath = recordingPath, vibrationEnabled = vibration, vibrationPattern = vibrationPattern,
+                    gradualVolumeEnabled = gradualVolume
                 )
                 onSave(alarm)
             }) { Text(if (existing == null) "Save alarm" else "Save changes") }
