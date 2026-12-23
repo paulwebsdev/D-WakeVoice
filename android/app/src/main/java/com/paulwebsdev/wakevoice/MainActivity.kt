@@ -65,6 +65,7 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
     val scheduler = remember { AlarmScheduler(context) }
     var alarms by remember { mutableStateOf(store.getAll()) }
     var showCreate by remember { mutableStateOf(false) }
+    var showWelcome by remember { mutableStateOf(!context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE).getBoolean("onboarding_complete", false)) }
     var showVoiceSettings by remember { mutableStateOf(false) }
     var editingAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -323,6 +324,35 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = { editingAlarm = null; showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
         }
+    }
+    if (showWelcome) {
+        AlertDialog(
+            onDismissRequest = {
+                showWelcome = false
+                context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE)
+                    .edit().putBoolean("onboarding_complete", true).apply()
+            },
+            title = { Text("Welcome to WakeVoice") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Make your reminders personal and hear what matters when it's time to act.")
+                    Text("• Create spoken alarms and personal reminders")
+                    Text("• Choose installed voices, speed and pitch")
+                    Text("• Record your own voice and choose alarm sounds")
+                    Text("• Add smart routines and review alarm history")
+                    Text("• Export a backup to keep a copy of your alarms")
+                    Text("For dependable alarms, allow notifications and exact alarms when Android asks. Battery restrictions may affect delivery on some phones.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showWelcome = false
+                    context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE)
+                        .edit().putBoolean("onboarding_complete", true).apply()
+                }) { Text("Get started") }
+            }
+        )
     }
     if (showRoutineDialog) {
         AlertDialog(
