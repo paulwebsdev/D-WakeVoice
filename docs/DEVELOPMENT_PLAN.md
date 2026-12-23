@@ -176,3 +176,8 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [x] Web companion import accepts its own backup format and Android alarm JSON exports, translating repeat-day numbering.
 - [x] Android import limits file size and record count and validates times, unique IDs and web repeat-day values.
 - [ ] Verify cross-platform import/export with representative backups from both clients.
+
+
+## Reminder calculation regression tests
+- [x] Route both dashboard countdown and next-alarm selection through one shared next-occurrence helper.
+- [x] Add unit tests for future exact-date reminders and expired one-time reminder timestamps.
