@@ -7,6 +7,7 @@ import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 
@@ -16,6 +17,7 @@ class AlarmPlaybackService : Service() {
     private var message: String = "Wake up!"
     private var alarmId: Int = -1
     private var soundEnabled: Boolean = true
+    private var wakeLock: PowerManager.WakeLock? = null
     private val channelId = "wakevoice_alarm_playback"
 
     override fun onCreate() { super.onCreate(); createChannel() }
@@ -29,6 +31,7 @@ class AlarmPlaybackService : Service() {
         alarmId = intent?.getIntExtra(EXTRA_ALARM_ID, -1) ?: -1
         soundEnabled = intent?.getBooleanExtra(EXTRA_SOUND_ENABLED, true) ?: true
         startForeground(NOTIFICATION_ID, buildNotification())
+        acquireWakeLock()
         showAlarmScreen()
         if (soundEnabled) startRingtone()
         speak()
@@ -126,14 +129,32 @@ class AlarmPlaybackService : Service() {
         }
     }
 
+    private fun acquireWakeLock() {
+        runCatching {
+            if (wakeLock?.isHeld != true) {
+                val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+                wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WakeVoice:AlarmPlayback").apply {
+                    setReferenceCounted(false)
+                    acquire(10 * 60 * 1000L)
+                }
+            }
+        }
+    }
+
+    private fun releaseWakeLock() {
+        runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
+        wakeLock = null
+    }
+
     private fun stopPlayback() {
         ringtone?.stop(); ringtone = null
         tts?.stop(); tts?.shutdown(); tts = null
+        releaseWakeLock()
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
-    override fun onDestroy() { ringtone?.stop(); tts?.stop(); tts?.shutdown(); tts = null; super.onDestroy() }
+    override fun onDestroy() { ringtone?.stop(); tts?.stop(); tts?.shutdown(); tts = null; releaseWakeLock(); super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
