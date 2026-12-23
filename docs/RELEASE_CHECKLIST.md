@@ -13,7 +13,7 @@ This document is the release gate for the Android app and its web companion. A s
 
 ## Before creating a release build
 
-- [ ] Confirm the latest GitHub Actions Android workflow passes unit tests and assembles the APK.
+- [x] Confirm the latest GitHub Actions Android workflow passes unit tests and assembles the APK (run #192, latest commit `9dad19384a22b93a3db3f13313060e9f6d29025e`).
 - [ ] Install the generated build on the target itel A06 and at least one newer Android device.
 - [ ] Test alarms with the screen on, screen locked, app backgrounded and app removed from Recents.
 - [ ] Test exact-alarm permission granted and denied.
@@ -105,3 +105,11 @@ Keep a secure offline copy of the keystore and passwords. Losing the signing key
 - [x] Add a Clear local data action for Android alarms, app-private voice recordings, alarm history and preferences.
 - [x] Warn users to export an alarm backup before clearing local data.
 - [ ] Verify deletion removes all voice-note files and cancels all pending alarm PendingIntents on device.
+
+
+## Latest CI and deployment evidence — December 23, 2026
+- Android workflow run: #192 — **success**.
+- Verified steps: unit tests, debug APK assembly and artifact upload all succeeded.
+- Debug artifact: `wakevoice-debug-apk` (about 9.3 MB; expires March 23, 2027).
+- Render web companion: latest commit deployment is **live**.
+- This is a successful debug build, not a signed release candidate. Device testing, signing secrets, signed release validation and store preparation remain open release gates.
