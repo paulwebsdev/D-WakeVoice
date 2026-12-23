@@ -8,6 +8,9 @@ import android.media.RingtoneManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.Vibrator
@@ -30,6 +33,20 @@ class AlarmPlaybackService : Service() {
     private var vibrationEnabled: Boolean = true
     private var vibrationPattern: String = "Standard"
     private var vibrator: Vibrator? = null
+    private var gradualVolumeEnabled: Boolean = false
+    private var playbackVolume: Float = 1f
+    private val volumeHandler = Handler(Looper.getMainLooper())
+    private val volumeRamp = object : Runnable {
+        private var startedAt = 0L
+        override fun run() {
+            if (!gradualVolumeEnabled) return
+            if (startedAt == 0L) startedAt = System.currentTimeMillis()
+            val fraction = ((System.currentTimeMillis() - startedAt).toFloat() / 30_000f).coerceIn(0f, 1f)
+            playbackVolume = 0.15f + 0.85f * fraction
+            applyPlaybackVolume()
+            if (fraction < 1f) volumeHandler.postDelayed(this, 1_000L)
+        }
+    }
     private val channelId = "wakevoice_alarm_playback"
 
     override fun onCreate() { super.onCreate(); createChannel() }
@@ -39,7 +56,9 @@ class AlarmPlaybackService : Service() {
             ACTION_STOP -> { stopPlayback(); return START_NOT_STICKY }
             ACTION_SNOOZE -> { scheduleSnooze(); stopPlayback(); return START_NOT_STICKY }
         }
+        volumeHandler.removeCallbacks(volumeRamp)
         ringtone?.stop(); ringtone = null
+        volumeHandler.removeCallbacks(volumeRamp)
         stopVibration()
         runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null
         tts?.stop(); tts?.shutdown(); tts = null
@@ -50,6 +69,8 @@ class AlarmPlaybackService : Service() {
         recordingPath = intent?.getStringExtra(EXTRA_RECORDING_PATH)
         vibrationEnabled = intent?.getBooleanExtra(EXTRA_VIBRATION_ENABLED, true) ?: true
         vibrationPattern = intent?.getStringExtra(EXTRA_VIBRATION_PATTERN) ?: "Standard"
+        gradualVolumeEnabled = intent?.getBooleanExtra(EXTRA_GRADUAL_VOLUME, false) ?: false
+        playbackVolume = if (gradualVolumeEnabled) 0.15f else 1f
         snoozeMinutes = (intent?.getIntExtra(EXTRA_SNOOZE_MINUTES, 5) ?: 5).coerceIn(1, 30)
         startForeground(NOTIFICATION_ID, buildNotification())
         acquireWakeLock()
@@ -57,6 +78,7 @@ class AlarmPlaybackService : Service() {
         if (vibrationEnabled) startVibration()
         if (recordingPath != null && File(recordingPath!!).exists()) playRecordedVoice() else speak()
         if (soundEnabled) startRingtone()
+        startVolumeRamp()
         return START_NOT_STICKY
     }
 
@@ -118,6 +140,27 @@ class AlarmPlaybackService : Service() {
         vibrator = null
     }
 
+    private fun startVolumeRamp() {
+        volumeHandler.removeCallbacks(volumeRamp)
+        if (gradualVolumeEnabled) {
+            playbackVolume = 0.15f
+            applyPlaybackVolume()
+            volumeHandler.post(volumeRamp)
+        } else {
+            playbackVolume = 1f
+            applyPlaybackVolume()
+        }
+    }
+
+    private fun applyPlaybackVolume() {
+        if (Build.VERSION.SDK_INT >= 28) runCatching { ringtone?.volume = playbackVolume }
+        runCatching { recordedPlayer?.setVolume(playbackVolume, playbackVolume) }
+    }
+
+    private fun speechParameters(): Bundle = Bundle().apply {
+        putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, playbackVolume)
+    }
+
     private fun startRingtone() {
         val uri = ringtoneUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
@@ -154,13 +197,13 @@ class AlarmPlaybackService : Service() {
                 engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) = Unit
                     override fun onDone(utteranceId: String?) {
-                        if (tts === engine) engine.speak(message, TextToSpeech.QUEUE_ADD, null, "wakevoice-again")
+                        if (tts === engine) engine.speak(message, TextToSpeech.QUEUE_ADD, speechParameters(), "wakevoice-again")
                     }
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) { }
                     override fun onError(utteranceId: String?, errorCode: Int) { }
                 })
-                engine.speak(message, TextToSpeech.QUEUE_FLUSH, null, "wakevoice-first")
+                engine.speak(message, TextToSpeech.QUEUE_FLUSH, speechParameters(), "wakevoice-first")
             } else stopPlayback()
         }
     }
@@ -176,6 +219,7 @@ class AlarmPlaybackService : Service() {
             putExtra(EXTRA_RECORDING_PATH, recordingPath)
             putExtra(EXTRA_VIBRATION_ENABLED, vibrationEnabled)
             putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
+            putExtra(EXTRA_GRADUAL_VOLUME, gradualVolumeEnabled)
             }
         val pending = PendingIntent.getForegroundService(this, 9010, next,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -216,7 +260,7 @@ class AlarmPlaybackService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
-    override fun onDestroy() { ringtone?.stop(); stopVibration(); runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null; tts?.stop(); tts?.shutdown(); tts = null; releaseWakeLock(); super.onDestroy() }
+    override fun onDestroy() { volumeHandler.removeCallbacks(volumeRamp); ringtone?.stop(); stopVibration(); runCatching { recordedPlayer?.stop() }; runCatching { recordedPlayer?.release() }; recordedPlayer = null; tts?.stop(); tts?.shutdown(); tts = null; releaseWakeLock(); super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
@@ -228,13 +272,15 @@ class AlarmPlaybackService : Service() {
         const val EXTRA_RECORDING_PATH = "recording_path"
         const val EXTRA_VIBRATION_ENABLED = "vibration_enabled"
         const val EXTRA_VIBRATION_PATTERN = "vibration_pattern"
+        const val EXTRA_GRADUAL_VOLUME = "gradual_volume_enabled"
         const val ACTION_START = "com.paulwebsdev.wakevoice.START_ALARM"
         const val ACTION_STOP = "com.paulwebsdev.wakevoice.STOP_ALARM"
         const val ACTION_SNOOZE = "com.paulwebsdev.wakevoice.SNOOZE_ALARM"
         private const val NOTIFICATION_ID = 4102
         fun start(context: Context, message: String, alarmId: Int = -1, soundEnabled: Boolean = true,
                   ringtoneUri: String? = null, snoozeMinutes: Int = 5, recordingPath: String? = null,
-                  vibrationEnabled: Boolean = true, vibrationPattern: String = "Standard") {
+                  vibrationEnabled: Boolean = true, vibrationPattern: String = "Standard",
+                  gradualVolumeEnabled: Boolean = false) {
             val intent = Intent(context, AlarmPlaybackService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_MESSAGE, message); putExtra(EXTRA_ALARM_ID, alarmId)
@@ -242,6 +288,7 @@ class AlarmPlaybackService : Service() {
                 putExtra(EXTRA_SNOOZE_MINUTES, snoozeMinutes); putExtra(EXTRA_RECORDING_PATH, recordingPath)
                 putExtra(EXTRA_VIBRATION_ENABLED, vibrationEnabled)
                 putExtra(EXTRA_VIBRATION_PATTERN, vibrationPattern)
+                putExtra(EXTRA_GRADUAL_VOLUME, gradualVolumeEnabled)
             }
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
         }
