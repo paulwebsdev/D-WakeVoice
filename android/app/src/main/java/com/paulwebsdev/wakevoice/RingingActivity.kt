@@ -19,14 +19,14 @@ class RingingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
+            setShowWhenLocked(true); setTurnScreenOn(true)
         } else {
             @Suppress("DEPRECATION")
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val message = intent.getStringExtra(AlarmPlaybackService.EXTRA_MESSAGE) ?: "Wake up! It's time."
+        val snoozeMinutes = intent.getIntExtra(AlarmPlaybackService.EXTRA_SNOOZE_MINUTES, 5).coerceIn(1, 30)
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = Color(0xFF111321)) {
@@ -38,18 +38,14 @@ class RingingActivity : ComponentActivity() {
                         Spacer(Modifier.height(16.dp))
                         Text(message, color = Color(0xFFD5D4E3), fontSize = 20.sp, lineHeight = 29.sp)
                         Spacer(Modifier.height(52.dp))
-                        Button(onClick = {
-                            AlarmPlaybackService.stop(this@RingingActivity)
-                            finish()
-                        }, modifier = Modifier.fillMaxWidth().height(58.dp), shape = RoundedCornerShape(16.dp)) {
+                        Button(onClick = { AlarmPlaybackService.stop(this@RingingActivity); finish() },
+                            modifier = Modifier.fillMaxWidth().height(58.dp), shape = RoundedCornerShape(16.dp)) {
                             Text("Dismiss alarm", fontSize = 16.sp)
                         }
                         Spacer(Modifier.height(12.dp))
-                        OutlinedButton(onClick = {
-                            AlarmPlaybackService.snooze(this@RingingActivity)
-                            finish()
-                        }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
-                            Text("Snooze 5 minutes", color = Color.White)
+                        OutlinedButton(onClick = { AlarmPlaybackService.snooze(this@RingingActivity); finish() },
+                            modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
+                            Text("Snooze $snoozeMinutes minutes", color = Color.White)
                         }
                     }
                 }
