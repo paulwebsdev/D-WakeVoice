@@ -71,6 +71,8 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
     var voiceDraft by remember { mutableStateOf<VoiceAlarmDraft?>(null) }
     var voiceError by remember { mutableStateOf<String?>(null) }
     var showWeatherDialog by remember { mutableStateOf(false) }
+    var showHistoryDialog by remember { mutableStateOf(false) }
+    var historyEntries by remember { mutableStateOf(AlarmHistoryStore(context).getAll()) }
     var weatherCity by remember { mutableStateOf(context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE).getString("weather_city", "") ?: "") }
     var weatherStatus by remember { mutableStateOf("") }
     var weatherBusy by remember { mutableStateOf(false) }
@@ -132,6 +134,7 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 Text("Your alarms", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(end = 8.dp))
                 TextButton(onClick = { showVoiceSettings = true }) { Text("Voice studio") }
+                TextButton(onClick = { historyEntries = AlarmHistoryStore(context).getAll(); showHistoryDialog = true }) { Text("Alarm history") }
                 TextButton(onClick = {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -250,6 +253,40 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = { editingAlarm = null; showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
         }
+    }
+    if (showHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showHistoryDialog = false },
+            title = { Text("Alarm history") },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("Recent alarm activity is stored locally on this phone. Up to 100 events are kept.",
+                        style = MaterialTheme.typography.bodySmall)
+                    if (historyEntries.isEmpty()) {
+                        Text("No alarm activity recorded yet.")
+                    } else {
+                        historyEntries.take(30).forEach { entry ->
+                            Column {
+                                Text(entry.label, style = MaterialTheme.typography.titleSmall)
+                                Text(entry.event.lowercase().replaceFirstChar { it.uppercase() } +
+                                    " · " + SimpleDateFormat("EEE, d MMM · hh:mm a", Locale.getDefault()).format(Date(entry.timestamp)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    AlarmHistoryStore(context).clear()
+                    historyEntries = emptyList()
+                }) { Text("Clear history") }
+            },
+            dismissButton = { TextButton(onClick = { showHistoryDialog = false }) { Text("Close") } }
+        )
     }
     if (showWeatherDialog) {
         AlertDialog(
