@@ -841,6 +841,22 @@ private fun AppUpdateCard() {
     var update by remember { mutableStateOf<WakeVoiceUpdate?>(null) }
     var checked by remember { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) {
+        checking = true
+        status = "Checking for updates…"
+        AppUpdateManager.check(context) { result ->
+            checking = false
+            checked = true
+            result.onSuccess { available ->
+                update = available
+                status = if (available == null) "You're using the latest available version." else
+                    "WakeVoice ${available.versionName} is available. Your alarms and recordings stay on this device."
+            }.onFailure { error ->
+                status = error.message ?: "Couldn't check for updates. Please try again later."
+            }
+        }
+    }
+
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("App updates", style = MaterialTheme.typography.titleMedium)
