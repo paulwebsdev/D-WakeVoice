@@ -65,8 +65,14 @@ class AlarmPlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> { stopPlayback(); return START_NOT_STICKY }
-            ACTION_SNOOZE -> { scheduleSnooze(intent); stopPlayback(); return START_NOT_STICKY }
+            ACTION_STOP -> {
+                recordHistory("DISMISSED")
+                stopPlayback(); return START_NOT_STICKY
+            }
+            ACTION_SNOOZE -> {
+                recordHistory("SNOOZED")
+                scheduleSnooze(intent); stopPlayback(); return START_NOT_STICKY
+            }
         }
         volumeHandler.removeCallbacks(volumeRamp)
         ringtone?.stop(); ringtone = null
@@ -302,6 +308,11 @@ class AlarmPlaybackService : Service() {
     private fun releaseWakeLock() {
         runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
         wakeLock = null
+    }
+
+    private fun recordHistory(event: String) {
+        val alarm = AlarmStore(this).find(alarmId)
+        AlarmHistoryStore(this).add(alarmId, alarm?.label ?: message.take(80), event)
     }
 
     private fun stopPlayback() {
