@@ -18,16 +18,21 @@ object VoicePreferences {
     private const val PREFS = "wakevoice_voice_settings"
     private const val KEY_VOICE = "voice_name"
     private const val KEY_RATE = "speech_rate"
+    private const val KEY_PITCH = "speech_pitch"
 
     fun voiceName(context: Context): String? = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_VOICE, null)
     fun rate(context: Context): Float = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat(KEY_RATE, 0.95f)
-    fun save(context: Context, voiceName: String?, rate: Float) {
+    fun pitch(context: Context): Float = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat(KEY_PITCH, 1.0f)
+    fun save(context: Context, voiceName: String?, rate: Float, pitch: Float) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_VOICE, voiceName).putFloat(KEY_RATE, rate.coerceIn(0.6f, 1.5f)).apply()
+            .putString(KEY_VOICE, voiceName)
+            .putFloat(KEY_RATE, rate.coerceIn(0.6f, 1.5f))
+            .putFloat(KEY_PITCH, pitch.coerceIn(0.5f, 2.0f)).apply()
     }
     fun apply(context: Context, engine: TextToSpeech) {
         voiceName(context)?.let { name -> engine.voices?.firstOrNull { it.name == name }?.let { engine.voice = it } }
         engine.setSpeechRate(rate(context))
+        engine.setPitch(pitch(context))
     }
 }
 
@@ -37,6 +42,7 @@ fun VoiceSettingsDialog(onDismiss: () -> Unit) {
     var available by remember { mutableStateOf<List<Voice>>(emptyList()) }
     var selected by remember { mutableStateOf(VoicePreferences.voiceName(context) ?: "") }
     var rate by remember { mutableFloatStateOf(VoicePreferences.rate(context)) }
+    var pitch by remember { mutableFloatStateOf(VoicePreferences.pitch(context)) }
     var engine by remember { mutableStateOf<TextToSpeech?>(null) }
     val recordings = remember { mutableStateListOf<File>() }
     var libraryMessage by remember { mutableStateOf("") }
@@ -83,11 +89,15 @@ fun VoiceSettingsDialog(onDismiss: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Text("Speaking speed: ${"%.1f".format(rate)}×")
                 Slider(value = rate, onValueChange = { rate = it }, valueRange = 0.6f..1.5f)
+                Spacer(Modifier.height(8.dp))
+                Text("Voice pitch: " + "%.1f".format(pitch) + "×")
+                Slider(value = pitch, onValueChange = { pitch = it }, valueRange = 0.5f..2.0f)
                 OutlinedButton(onClick = {
                     val tts = engine ?: return@OutlinedButton
                     tts.stop()
                     available.firstOrNull { it.name == selected }?.let { tts.voice = it }
                     tts.setSpeechRate(rate)
+                    tts.setPitch(pitch)
                     tts.speak("Hello! This is your WakeVoice voice preview.", TextToSpeech.QUEUE_FLUSH, null, "wakevoice-voice-preview")
                 }, modifier = Modifier.fillMaxWidth(), enabled = engine != null) { Text("▶ Preview selected voice") }
                 Spacer(Modifier.height(18.dp))
@@ -150,7 +160,7 @@ fun VoiceSettingsDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(onClick = { VoiceNoteRecorder.stopPreview(); VoicePreferences.save(context, selected.ifBlank { null }, rate); onDismiss() }) { Text("Save voice") }
+            Button(onClick = { VoiceNoteRecorder.stopPreview(); VoicePreferences.save(context, selected.ifBlank { null }, rate, pitch); onDismiss() }) { Text("Save voice") }
         },
         dismissButton = { TextButton(onClick = { VoiceNoteRecorder.stopPreview(); onDismiss() }) { Text("Cancel") } }
     )
