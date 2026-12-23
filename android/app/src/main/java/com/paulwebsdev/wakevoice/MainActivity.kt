@@ -127,8 +127,9 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             DeviceReadinessCard()
             Spacer(Modifier.height(22.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("Your alarms", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                Text("Your alarms", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(end = 8.dp))
                 TextButton(onClick = { showVoiceSettings = true }) { Text("Voice studio") }
                 TextButton(onClick = {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
