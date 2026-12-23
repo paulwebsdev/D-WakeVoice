@@ -18,7 +18,12 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         AlarmPlaybackService.start(context, prefix + alarm.label + ". " + alarm.nextMessage(),
             alarm.id, alarm.soundEnabled, alarm.ringtoneUri, alarm.snoozeMinutes, alarm.recordingPath, alarm.vibrationEnabled, alarm.vibrationPattern, alarm.gradualVolumeEnabled, alarm.flashlightEnabled)
-        if (alarm.repeats()) AlarmScheduler(context).schedule(alarm)
+        if (alarm.repeats()) {
+            AlarmScheduler(context).schedule(alarm)
+        } else if (alarm.scheduledAtMillis != null) {
+            val store = AlarmStore(context)
+            store.save(store.getAll().map { item -> if (item.id == alarm.id) item.copy(enabled = false) else item })
+        }
     }
     companion object { const val EXTRA_ID = "alarm_id" }
 }
