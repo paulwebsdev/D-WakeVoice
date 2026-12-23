@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import java.io.File
 
 object VoicePreferences {
     private const val PREFS = "wakevoice_voice_settings"
@@ -37,6 +38,16 @@ fun VoiceSettingsDialog(onDismiss: () -> Unit) {
     var selected by remember { mutableStateOf(VoicePreferences.voiceName(context) ?: "") }
     var rate by remember { mutableFloatStateOf(VoicePreferences.rate(context)) }
     var engine by remember { mutableStateOf<TextToSpeech?>(null) }
+    val recordings = remember { mutableStateListOf<File>() }
+    var libraryMessage by remember { mutableStateOf("") }
+    fun refreshRecordings() {
+        recordings.clear()
+        File(context.filesDir, "voice_notes").listFiles()
+            ?.filter { it.isFile && it.extension.equals("m4a", ignoreCase = true) }
+            ?.sortedByDescending { it.lastModified() }
+            ?.let { recordings.addAll(it) }
+    }
+    LaunchedEffect(Unit) { refreshRecordings() }
     DisposableEffect(context) {
         val holder = arrayOfNulls<TextToSpeech>(1)
         val instance = TextToSpeech(context) { status ->
@@ -51,7 +62,7 @@ fun VoiceSettingsDialog(onDismiss: () -> Unit) {
         onDispose { instance.stop(); instance.shutdown(); engine = null }
     }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { VoiceNoteRecorder.stopPreview(); onDismiss() },
         title = { Text("Voice studio") },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
@@ -79,11 +90,44 @@ fun VoiceSettingsDialog(onDismiss: () -> Unit) {
                     tts.setSpeechRate(rate)
                     tts.speak("Hello! This is your WakeVoice voice preview.", TextToSpeech.QUEUE_FLUSH, null, "wakevoice-voice-preview")
                 }, modifier = Modifier.fillMaxWidth(), enabled = engine != null) { Text("▶ Preview selected voice") }
+                Spacer(Modifier.height(18.dp))
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("MY RECORDINGS", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { refreshRecordings(); libraryMessage = "" }) { Text("Refresh") }
+                }
+                Text("Recordings stay in private app storage. Recordings attached to alarms are protected from deletion here.",
+                    style = MaterialTheme.typography.bodySmall)
+                if (recordings.isEmpty()) {
+                    Text("No voice recordings found on this phone.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    recordings.forEach { file ->
+                        val owner = AlarmStore(context).getAll().firstOrNull { it.recordingPath == file.absolutePath }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).padding(vertical = 5.dp)) {
+                                Text(file.name, style = MaterialTheme.typography.bodySmall)
+                                Text(owner?.let { "Used by: ${it.label}" } ?: "Not attached to an alarm",
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                            TextButton(onClick = {
+                                runCatching { VoiceNoteRecorder.preview(file.absolutePath); libraryMessage = "Playing ${file.name}" }
+                                    .onFailure { libraryMessage = "This recording could not be played." }
+                            }) { Text("Play") }
+                            TextButton(enabled = owner == null, onClick = {
+                                VoiceNoteRecorder.stopPreview()
+                                runCatching { file.delete() }
+                                refreshRecordings()
+                                libraryMessage = "Unassigned recording deleted."
+                            }) { Text("Delete") }
+                        }
+                    }
+                }
+                if (libraryMessage.isNotBlank()) Text(libraryMessage, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary)
             }
         },
         confirmButton = {
-            Button(onClick = { VoicePreferences.save(context, selected.ifBlank { null }, rate); onDismiss() }) { Text("Save voice") }
+            Button(onClick = { VoiceNoteRecorder.stopPreview(); VoicePreferences.save(context, selected.ifBlank { null }, rate); onDismiss() }) { Text("Save voice") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { VoiceNoteRecorder.stopPreview(); onDismiss() }) { Text("Cancel") } }
     )
 }
