@@ -53,7 +53,9 @@ class AlarmStore(context: Context) {
                     val hour = parts[0].toIntOrNull() ?: error("Invalid alarm hour.")
                     val minute = parts[1].toIntOrNull() ?: error("Invalid alarm minute.")
                     val webDays = item.optJSONArray("days") ?: JSONArray()
-                    val androidDays = (0 until webDays.length()).map { webDays.getInt(it) + 1 }
+                    val dayValues = (0 until webDays.length()).map { webDays.getInt(it) }
+                    require(dayValues.all { it in 0..6 }) { "Invalid repeat days." }
+                    val androidDays = dayValues.map { it + 1 }
                     val rawId = item.opt("id")
                     val id = (rawId as? Number)?.toInt()
                         ?: (rawId?.toString()?.hashCode()?.and(Int.MAX_VALUE) ?: 0)
