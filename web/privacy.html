@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10121b">
+  <title>Privacy · WakeVoice</title>
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    .privacy-card{max-width:820px;margin:8vh auto;padding:clamp(22px,5vw,48px);background:#191c29;border:1px solid var(--line);border-radius:20px}
+    .privacy-card h1{font:600 clamp(30px,5vw,44px) 'Space Grotesk';margin:12px 0}
+    .privacy-card h2{font:600 18px 'Space Grotesk';margin:28px 0 8px}
+    .privacy-card p,.privacy-card li{color:#b8bbca;font-size:14px;line-height:1.8}
+    .privacy-card a{color:#c5b6ff}
+  </style>
+</head>
+<body>
+  <main class="privacy-card">
+    <a href="./" style="color:#c5b6ff;text-decoration:none">← Back to WakeVoice</a>
+    <p class="eyebrow">YOUR DATA, YOUR DEVICE</p>
+    <h1>WakeVoice Privacy</h1>
+    <p><strong>Last updated: December 23, 2026</strong></p>
+    <p>WakeVoice is designed as an offline-first alarm companion. This page describes how the current prototype handles information.</p>
+    <h2>Android app</h2>
+    <ul>
+      <li>Alarm labels, times, messages, repeat settings and preferences are stored locally on your device.</li>
+      <li>Voice recordings are stored in the app's private storage and are used to play the selected alarm recording.</li>
+      <li>The app requests microphone access only when you choose to record your voice.</li>
+      <li>The app does not upload your alarm recordings to a WakeVoice server.</li>
+      <li>Alarm scheduling and playback are designed to work without an internet connection.</li>
+    </ul>
+    <h2>Web companion</h2>
+    <ul>
+      <li>Alarms created in the web companion are stored in this browser's local storage.</li>
+      <li>Browser speech uses the speech features and voices provided by your browser/device.</li>
+      <li>The companion may cache its app shell for offline loading after your first visit.</li>
+      <li>Clearing browser site data may remove alarms saved in that browser.</li>
+    </ul>
+    <h2>Permissions and device controls</h2>
+    <p>Android notification, exact-alarm, microphone and vibration permissions are used only for the related features. You can change app permissions in Android Settings. Alarm delivery may still be affected by battery restrictions and device manufacturer behavior.</p>
+    <h2>Prototype status</h2>
+    <p>WakeVoice is an early prototype. Do not use it as your only alarm for critical appointments until it has been tested on your device. The web companion cannot guarantee alarms when the browser is closed or suspended.</p>
+    <h2>Contact</h2>
+    <p>A dedicated privacy contact address has not yet been configured for this prototype. A contact channel will be added before public distribution.</p>
+  </main>
+</body>
+</html>
