@@ -28,8 +28,14 @@ class RingingActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val message = intent.getStringExtra(AlarmPlaybackService.EXTRA_MESSAGE) ?: "Wake up! It's time."
         val snoozeMinutes = intent.getIntExtra(AlarmPlaybackService.EXTRA_SNOOZE_MINUTES, 5).coerceIn(1, 30)
+        val challengeEnabled = getSharedPreferences("wakevoice_preferences", MODE_PRIVATE).getBoolean("math_challenge_enabled", false)
         setContent {
             var selectedSnooze by remember { mutableIntStateOf(snoozeMinutes) }
+            val first = remember { (2..12).random() }
+            val second = remember { (2..12).random() }
+            var answer by remember { mutableStateOf("") }
+            var challengePassed by remember { mutableStateOf(!challengeEnabled) }
+            var challengeError by remember { mutableStateOf(false) }
             MaterialTheme {
                 Surface(Modifier.fillMaxSize(), color = Color(0xFF111321)) {
                     Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -52,9 +58,22 @@ class RingingActivity : ComponentActivity() {
                                 modifier = Modifier.size(width = 64.dp, height = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("+ 1 min", fontSize = 16.sp) }
                         }
                         Spacer(Modifier.height(24.dp))
-                        Button(onClick = { AlarmPlaybackService.stop(this@RingingActivity); finish() },
-                            modifier = Modifier.fillMaxWidth().height(68.dp), shape = RoundedCornerShape(18.dp)) {
-                            Text("Dismiss alarm", fontSize = 18.sp)
+                        if (challengeEnabled && !challengePassed) {
+                            Text("Solve this to dismiss: $first + $second = ?", color = Color(0xFFFFC46B),
+                                fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(value = answer, onValueChange = { answer = it.filter(Char::isDigit).take(3) },
+                                label = { Text("Your answer") }, singleLine = true)
+                            Button(onClick = {
+                                challengePassed = answer.toIntOrNull() == first + second
+                                challengeError = !challengePassed
+                                if (challengePassed) { AlarmPlaybackService.stop(this@RingingActivity); finish() }
+                            }, modifier = Modifier.fillMaxWidth().height(58.dp)) { Text("Check answer") }
+                            if (challengeError) Text("Not quite. Try again.", color = Color(0xFFFF8A80))
+                        } else {
+                            Button(onClick = { AlarmPlaybackService.stop(this@RingingActivity); finish() },
+                                modifier = Modifier.fillMaxWidth().height(68.dp), shape = RoundedCornerShape(18.dp)) {
+                                Text("Dismiss alarm", fontSize = 18.sp)
+                            }
                         }
                         Spacer(Modifier.height(12.dp))
                         OutlinedButton(onClick = { AlarmPlaybackService.snooze(this@RingingActivity, selectedSnooze); finish() },
