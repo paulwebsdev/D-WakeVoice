@@ -31,6 +31,21 @@ class AlarmStore(context: Context) {
             }
         }.getOrDefault(emptyList()).sortedBy { it.hour * 60 + it.minute }
     }
+    fun exportJson(): String = prefs.getString("items", "[]") ?: "[]"
+
+    fun importJson(raw: String): Boolean {
+        return runCatching {
+            val array = JSONArray(raw)
+            require(array.length() <= 500) { "Backup contains too many alarms." }
+            for (index in 0 until array.length()) {
+                val item = array.getJSONObject(index)
+                require(item.has("id") && item.has("hour") && item.has("minute")) { "Invalid alarm backup." }
+                require(item.getInt("hour") in 0..23 && item.getInt("minute") in 0..59) { "Invalid alarm time." }
+            }
+            prefs.edit().putString("items", array.toString()).commit()
+        }.getOrDefault(false)
+    }
+
     fun find(id: Int): AlarmItem? = getAll().firstOrNull { it.id == id }
     fun save(items: List<AlarmItem>) {
         val array = JSONArray()
