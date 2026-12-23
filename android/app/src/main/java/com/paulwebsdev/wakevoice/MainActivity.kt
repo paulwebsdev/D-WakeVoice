@@ -341,6 +341,7 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             confirmButton = {
                 Button(onClick = {
                     alarms.forEach { scheduler.cancel(it) }
+                    context.stopService(Intent(context, AlarmPlaybackService::class.java))
                     store.save(emptyList())
                     AlarmHistoryStore(context).clear()
                     VoiceNoteRecorder.stopPreview()
