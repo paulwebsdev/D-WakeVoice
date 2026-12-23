@@ -8,7 +8,8 @@ data class AlarmItem(
     val ringtoneUri: String? = null, val snoozeMinutes: Int = 5,
     val recordingPath: String? = null, val vibrationEnabled: Boolean = true,
     val vibrationPattern: String = "Standard",
-    val gradualVolumeEnabled: Boolean = false
+    val gradualVolumeEnabled: Boolean = false,
+    val flashlightEnabled: Boolean = false
 ) {
     fun timeText(): String = "%02d:%02d".format(hour, minute)
     fun nextMessage(): String = (listOf(message) + messageVariants).filter { it.isNotBlank() }.randomOrNull() ?: "Wake up!"
