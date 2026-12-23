@@ -126,7 +126,11 @@ class AlarmPlaybackService : Service() {
             .setCategory(Notification.CATEGORY_ALARM).setOngoing(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC).setFullScreenIntent(screen, true)
             .addAction(android.R.drawable.ic_media_pause, "Snooze $snoozeMinutes min", snooze)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", stop).build()
+            .apply {
+                val challengeEnabled = getSharedPreferences("wakevoice_preferences", MODE_PRIVATE)
+                    .getBoolean("math_challenge_enabled", false)
+                if (!challengeEnabled) addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", stop)
+            }.build()
     }
 
     private fun showAlarmScreen() {
