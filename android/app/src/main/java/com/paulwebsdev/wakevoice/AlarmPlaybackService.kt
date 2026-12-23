@@ -89,7 +89,7 @@ class AlarmPlaybackService : Service() {
             val engine = tts ?: return@TextToSpeech
             if (status == TextToSpeech.SUCCESS) {
                 engine.language = Locale.getDefault()
-                engine.setSpeechRate(0.95f)
+                VoicePreferences.apply(this, engine)
                 engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) = Unit
                     override fun onDone(utteranceId: String?) {
