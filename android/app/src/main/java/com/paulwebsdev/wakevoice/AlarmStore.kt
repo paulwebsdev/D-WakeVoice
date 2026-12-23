@@ -36,14 +36,50 @@ class AlarmStore(context: Context) {
 
     fun importJson(raw: String): Boolean {
         return runCatching {
-            val array = JSONArray(raw)
-            require(array.length() <= 500) { "Backup contains too many alarms." }
-            for (index in 0 until array.length()) {
-                val item = array.getJSONObject(index)
-                require(item.has("id") && item.has("hour") && item.has("minute")) { "Invalid alarm backup." }
-                require(item.getInt("hour") in 0..23 && item.getInt("minute") in 0..59) { "Invalid alarm time." }
+            require(raw.length <= 1_000_000) { "Backup file is too large." }
+            val trimmed = raw.trim()
+            val source = if (trimmed.startsWith("[")) JSONArray(trimmed)
+                else JSONObject(trimmed).getJSONArray("alarms")
+            require(source.length() <= 500) { "Backup contains too many alarms." }
+            val normalized = JSONArray()
+            val usedIds = mutableSetOf<Int>()
+            for (index in 0 until source.length()) {
+                val item = source.getJSONObject(index)
+                val converted = if (item.has("hour") && item.has("minute")) {
+                    JSONObject(item.toString())
+                } else {
+                    val parts = item.optString("time", "").split(":")
+                    require(parts.size == 2) { "Invalid alarm time." }
+                    val hour = parts[0].toIntOrNull() ?: error("Invalid alarm hour.")
+                    val minute = parts[1].toIntOrNull() ?: error("Invalid alarm minute.")
+                    val webDays = item.optJSONArray("days") ?: JSONArray()
+                    val androidDays = (0 until webDays.length()).map { webDays.getInt(it) + 1 }
+                    val rawId = item.opt("id")
+                    val id = (rawId as? Number)?.toInt()
+                        ?: (rawId?.toString()?.hashCode()?.and(Int.MAX_VALUE) ?: 0)
+                    JSONObject().apply {
+                        put("id", if (id == 0) index + 1 else id)
+                        put("hour", hour); put("minute", minute)
+                        put("label", item.optString("label", "Alarm"))
+                        put("message", item.optString("message", "Wake up!"))
+                        put("enabled", item.optBoolean("enabled", true))
+                        put("repeatDays", JSONArray(androidDays))
+                        put("messageVariants", item.optJSONArray("variants") ?: JSONArray())
+                        put("category", item.optString("category", "General"))
+                        put("speakingStyle", "Calm")
+                        put("soundEnabled", true)
+                        put("snoozeMinutes", 5)
+                        put("vibrationEnabled", true)
+                    }
+                }
+                val id = converted.getInt("id")
+                val hour = converted.getInt("hour")
+                val minute = converted.getInt("minute")
+                require(hour in 0..23 && minute in 0..59) { "Invalid alarm time." }
+                require(id > 0 && usedIds.add(id)) { "Duplicate or invalid alarm ID." }
+                normalized.put(converted)
             }
-            prefs.edit().putString("items", array.toString()).commit()
+            prefs.edit().putString("items", normalized.toString()).commit()
         }.getOrDefault(false)
     }
 
