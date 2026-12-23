@@ -20,7 +20,9 @@ class AlarmStore(context: Context) {
                     (0 until days.length()).map { days.getInt(it) },
                     (0 until variants.length()).map { variants.getString(it) },
                     item.optString("category", "General"), item.optString("speakingStyle", "Calm"),
-                    item.optBoolean("soundEnabled", true))
+                    item.optBoolean("soundEnabled", true),
+                    item.optString("ringtoneUri", "").takeIf { it.isNotBlank() },
+                    item.optInt("snoozeMinutes", 5).coerceIn(1, 30))
             }
         }.getOrDefault(emptyList()).sortedBy { it.hour * 60 + it.minute }
     }
@@ -32,6 +34,7 @@ class AlarmStore(context: Context) {
             put("label", alarm.label); put("message", alarm.message); put("enabled", alarm.enabled)
             put("repeatDays", JSONArray(alarm.repeatDays)); put("messageVariants", JSONArray(alarm.messageVariants))
             put("category", alarm.category); put("speakingStyle", alarm.speakingStyle); put("soundEnabled", alarm.soundEnabled)
+            put("ringtoneUri", alarm.ringtoneUri ?: ""); put("snoozeMinutes", alarm.snoozeMinutes.coerceIn(1, 30))
         }) }
         prefs.edit().putString("items", array.toString()).apply()
     }
