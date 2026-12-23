@@ -89,3 +89,13 @@ Do not call WakeVoice release-ready until CI passes for the exact release commit
 - [ ] Verify date-specific reminders across reboot, clock/time-zone changes, daylight-saving changes where applicable, and manufacturer battery management.
 - [ ] Verify web PWA import/export in supported mobile and desktop browsers.
 - [ ] Review release privacy wording and contact details before public launch.
+
+
+## Signed release automation
+The manually triggered workflow `.github/workflows/android-release.yml` builds and uploads a signed release APK. Before running it, add these repository Actions secrets:
+- `WAKEVOICE_KEYSTORE_BASE64`: base64-encoded JKS/keystore file.
+- `WAKEVOICE_KEYSTORE_PASSWORD`: keystore password.
+- `WAKEVOICE_KEY_ALIAS`: signing key alias.
+- `WAKEVOICE_KEY_PASSWORD`: signing key password.
+
+Keep a secure offline copy of the keystore and passwords. Losing the signing key can prevent future updates from being accepted under the same app identity. Do not commit the keystore or passwords.
