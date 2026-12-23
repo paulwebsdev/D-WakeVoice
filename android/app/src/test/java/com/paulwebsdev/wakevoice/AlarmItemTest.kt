@@ -27,7 +27,6 @@ class AlarmItemTest {
             assertTrue(listOf("Good morning", "Time to rise", "Let's start").contains(alarm.nextMessage()))
         }
     }
-}
 
     @Test
     fun storesOptionalPersonalRecordingReference() {
@@ -41,3 +40,4 @@ class AlarmItemTest {
         val alarm = AlarmItem(10, 8, 0, "Class", "Time for class", snoozeMinutes = 12)
         assertEquals(12, alarm.snoozeMinutes)
     }
+}
