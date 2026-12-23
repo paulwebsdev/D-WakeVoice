@@ -5,12 +5,18 @@ import android.os.Bundle
 import android.os.Build
 import android.Manifest
 import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.app.AlarmManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -108,10 +114,10 @@ private fun WakeVoiceApp() {
     }
     if (showVoiceSettings) VoiceSettingsDialog(onDismiss = { showVoiceSettings = false })
     if (showCreate) {
-        CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message, variants, days, category, style, sound ->
+        CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, snoozeMinutes ->
             val alarm = AlarmItem((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), hour, minute,
                 label.ifBlank { "Alarm" }, message.ifBlank { "Wake up!" }, repeatDays = days,
-                messageVariants = variants, category = category, speakingStyle = style, soundEnabled = sound)
+                messageVariants = variants, category = category, speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri, snoozeMinutes = snoozeMinutes)
             val updated = (alarms + alarm).sortedBy { it.hour * 60 + it.minute }
             store.save(updated); scheduler.schedule(alarm); alarms = updated; showCreate = false
         })
@@ -121,7 +127,7 @@ private fun WakeVoiceApp() {
 @Composable
 private fun CreateAlarmDialog(
     onDismiss: () -> Unit,
-    onSave: (Int, Int, String, String, List<String>, List<Int>, String, String, Boolean) -> Unit
+    onSave: (Int, Int, String, String, List<String>, List<Int>, String, String, Boolean, String?, Int) -> Unit
 ) {
     val context = LocalContext.current
     var hour by remember { mutableIntStateOf(7) }
@@ -133,12 +139,17 @@ private fun CreateAlarmDialog(
     var category by remember { mutableStateOf("General") }
     var style by remember { mutableStateOf("Calm") }
     var sound by remember { mutableStateOf(true) }
+    var ringtoneUri by remember { mutableStateOf<String?>(null) }
+    var snoozeText by remember { mutableStateOf("5") }
+    val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) ringtoneUri = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)?.toString()
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create alarm") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 520.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                 OutlinedButton(onClick = {
                     TimePickerDialog(context, { _, h, m -> hour = h; minute = m }, hour, minute, false).show()
                 }, modifier = Modifier.fillMaxWidth()) { Text("Alarm time: %02d:%02d".format(hour, minute)) }
@@ -155,6 +166,16 @@ private fun CreateAlarmDialog(
                     Text("Play default alarm sound", modifier = Modifier.weight(1f))
                     Switch(checked = sound, onCheckedChange = { sound = it })
                 }
+                OutlinedButton(onClick = {
+                    val pick = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Choose WakeVoice alarm ringtone")
+                        putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, ringtoneUri?.let { Uri.parse(it) })
+                    }
+                    ringtonePicker.launch(pick)
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (ringtoneUri == null) "Choose ringtone · Default" else "Ringtone selected · Change") }
+                OutlinedTextField(value = snoozeText, onValueChange = { snoozeText = it.filter { ch -> ch.isDigit() }.take(2) },
+                    label = { Text("Snooze duration (1–30 minutes)") }, singleLine = true)
                 Text("Repeat-day abbreviations: Mon Tue Wed Thu Fri Sat Sun. Voice quality depends on your phone's installed speech engine.",
                     style = MaterialTheme.typography.bodySmall)
             }
@@ -165,7 +186,7 @@ private fun CreateAlarmDialog(
                     "wed" to Calendar.WEDNESDAY, "thu" to Calendar.THURSDAY, "fri" to Calendar.FRIDAY, "sat" to Calendar.SATURDAY)
                 val days = repeatText.split(",", " ").mapNotNull { dayMap[it.trim().lowercase().take(3)] }.distinct()
                 val variants = variantsText.split("|").map { it.trim() }.filter { it.isNotBlank() }
-                onSave(hour, minute, label, message, variants, days, category, style, sound)
+                onSave(hour, minute, label, message, variants, days, category, style, sound, ringtoneUri, (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30))
             }) { Text("Save alarm") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
