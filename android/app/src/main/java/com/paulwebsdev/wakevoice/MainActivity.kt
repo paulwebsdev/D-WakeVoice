@@ -66,6 +66,7 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
     var alarms by remember { mutableStateOf(store.getAll()) }
     var showCreate by remember { mutableStateOf(false) }
     var showWelcome by remember { mutableStateOf(!context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE).getBoolean("onboarding_complete", false)) }
+    var showClearDataDialog by remember { mutableStateOf(false) }
     var showVoiceSettings by remember { mutableStateOf(false) }
     var editingAlarm by remember { mutableStateOf<AlarmItem?>(null) }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -205,6 +206,7 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
                 TextButton(onClick = { historyEntries = AlarmHistoryStore(context).getAll(); showHistoryDialog = true }) { Text("Alarm history") }
                 TextButton(onClick = { showRoutineDialog = true }) { Text("Smart routines") }
                 TextButton(onClick = { exportBackupLauncher.launch("wakevoice-backup.json") }) { Text("Export backup") }
+                TextButton(onClick = { showClearDataDialog = true }) { Text("Clear local data") }
                 TextButton(onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/json", "text/plain")) }) { Text("Import backup") }
                 TextButton(onClick = {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -330,6 +332,28 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = { editingAlarm = null; showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
         }
+    }
+    if (showClearDataDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDataDialog = false },
+            title = { Text("Clear WakeVoice data?") },
+            text = { Text("This permanently deletes saved alarms, personal voice recordings, alarm history and WakeVoice preferences from this phone. Export an alarm backup first if you want to keep your alarm settings. This cannot be undone.") },
+            confirmButton = {
+                Button(onClick = {
+                    alarms.forEach { scheduler.cancel(it) }
+                    store.save(emptyList())
+                    AlarmHistoryStore(context).clear()
+                    VoiceNoteRecorder.stopPreview()
+                    java.io.File(context.filesDir, "voice_notes").listFiles()?.forEach { it.delete() }
+                    listOf("wakevoice_preferences", "wakevoice_voice_settings", "wakevoice_history")
+                        .forEach { name -> context.getSharedPreferences(name, android.content.Context.MODE_PRIVATE).edit().clear().apply() }
+                    alarms = emptyList()
+                    showClearDataDialog = false
+                    android.widget.Toast.makeText(context, "Local WakeVoice data cleared.", android.widget.Toast.LENGTH_LONG).show()
+                }) { Text("Delete all local data") }
+            },
+            dismissButton = { TextButton(onClick = { showClearDataDialog = false }) { Text("Cancel") } }
+        )
     }
     if (showWelcome) {
         AlertDialog(
