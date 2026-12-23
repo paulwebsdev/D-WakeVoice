@@ -154,3 +154,10 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [x] Update privacy documentation for user-controlled local backup export and restore.
 - [ ] Test import/export on the itel A06 and verify backups across app upgrades.
 - [ ] Review malformed and oversized backup handling before public release.
+
+
+## Web companion backup tools — December 23, 2026
+- [x] Add browser-side JSON export for web companion alarms.
+- [x] Add validated JSON import with file-size and record-count limits and user confirmation before replacing browser alarms.
+- [x] Keep web backup files on the user's device; no backup upload endpoint is used.
+- [ ] Verify PWA installation and backup import/export in Android Chrome and desktop browsers.
