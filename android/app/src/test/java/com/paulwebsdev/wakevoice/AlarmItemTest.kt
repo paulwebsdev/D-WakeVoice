@@ -36,6 +36,14 @@ class AlarmItemTest {
     }
 
     @Test
+    fun vibrationIsEnabledByDefaultAndCanBeDisabled() {
+        val defaultAlarm = AlarmItem(11, 7, 0, "Wake", "Get up")
+        val quietAlarm = AlarmItem(12, 7, 0, "Quiet", "Wake gently", vibrationEnabled = false)
+        assertTrue(defaultAlarm.vibrationEnabled)
+        assertTrue(!quietAlarm.vibrationEnabled)
+    }
+
+    @Test
     fun supportsCustomSnoozeDuration() {
         val alarm = AlarmItem(10, 8, 0, "Class", "Time for class", snoozeMinutes = 12)
         assertEquals(12, alarm.snoozeMinutes)
