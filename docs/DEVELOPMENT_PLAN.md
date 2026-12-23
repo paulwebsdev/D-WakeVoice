@@ -32,7 +32,8 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 
 ### B. Complete alarm experience
 - [ ] Add configurable gradual volume ramp with safe defaults.
-- [ ] Add optional vibration and selectable vibration patterns.
+- [x] Add per-alarm vibration on/off control with repeating vibration while ringing.
+- [ ] Add selectable vibration patterns.
 - [ ] Add optional flashlight alert with permission/device capability checks and user-controlled opt-in.
 - [ ] Improve alarm screen themes, accessibility, large touch targets and visual feedback.
 - [ ] Improve snooze controls and make active alarm state clear.
@@ -54,7 +55,8 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 ### E. Design and web companion
 - [ ] Polish dashboard, alarm editor, onboarding and empty states.
 - [ ] Add consistent WakeVoice icon/branding and light/dark theme support.
-- [ ] Improve web companion usability and PWA installability where supported.
+- [x] Add PWA manifest, app icon and service-worker caching for the web companion shell.
+- [ ] Improve web companion usability and complete installability checks on target browsers.
 - [ ] Clearly label browser alarms as best-effort and keep Android as the reliable alarm surface.
 
 ### F. Privacy, device testing and release
@@ -74,4 +76,4 @@ WakeVoice is ready for a public beta only when:
 5. Privacy disclosures and release branding are present.
 
 ## Current verification status
-The repository has a previous successful Android build, but the latest personal-recording and unified-editor changes still need a fresh CI run. Physical-device testing has not been confirmed. Do not describe the current prototype as release-ready until the definition of done is met.
+The repository has a previous successful Android build. The latest personal-recording, unified-editor and vibration changes still need a fresh CI run. Physical-device testing has not been confirmed. Do not describe the current prototype as release-ready until the definition of done is met.
