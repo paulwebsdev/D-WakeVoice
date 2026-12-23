@@ -15,14 +15,22 @@ class VoiceNoteRecorder(private val context: Context) {
         output = File(folder, "alarm_$alarmId.m4a")
         val mediaRecorder = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
         recorder = mediaRecorder
-        mediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
-        mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-        mediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-        mediaRecorder.setAudioEncodingBitRate(128000)
-        mediaRecorder.setAudioSamplingRate(44100)
-        mediaRecorder.setOutputFile(output!!.absolutePath)
-        mediaRecorder.prepare()
-        mediaRecorder.start()
+        try {
+            mediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            mediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            mediaRecorder.setAudioEncodingBitRate(128000)
+            mediaRecorder.setAudioSamplingRate(44100)
+            mediaRecorder.setOutputFile(output!!.absolutePath)
+            mediaRecorder.prepare()
+            mediaRecorder.start()
+        } catch (error: Exception) {
+            runCatching { mediaRecorder.release() }
+            recorder = null
+            output?.delete()
+            output = null
+            throw error
+        }
     }
 
     fun stop(): String? {
@@ -51,13 +59,17 @@ class VoiceNoteRecorder(private val context: Context) {
         private var previewPlayer: MediaPlayer? = null
         fun preview(path: String) {
             stopPreview()
-            runCatching {
-                previewPlayer = MediaPlayer().apply {
-                    setDataSource(path)
-                    setOnCompletionListener { it.release(); if (previewPlayer === it) previewPlayer = null }
-                    setOnPreparedListener { it.start() }
-                    prepareAsync()
-                }
+            val player = MediaPlayer()
+            previewPlayer = player
+            try {
+                player.setDataSource(path)
+                player.setOnCompletionListener { it.release(); if (previewPlayer === it) previewPlayer = null }
+                player.setOnPreparedListener { it.start() }
+                player.prepareAsync()
+            } catch (error: Exception) {
+                runCatching { player.release() }
+                previewPlayer = null
+                throw error
             }
         }
         fun stopPreview() {
