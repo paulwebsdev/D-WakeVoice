@@ -174,6 +174,46 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
                         alarms = updated.sortedBy { it.hour * 60 + it.minute }
                     }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), false).show()
                 }) { Text("Schedule motivation") }
+                TextButton(onClick = {
+                    val now = Calendar.getInstance()
+                    android.app.DatePickerDialog(context, { _, year, month, day ->
+                        android.app.TimePickerDialog(context, { _, hour, minute ->
+                            val reminderTime = Calendar.getInstance().apply {
+                                set(year, month, day, hour, minute, 0)
+                                set(Calendar.MILLISECOND, 0)
+                            }
+                            if (reminderTime.timeInMillis <= System.currentTimeMillis()) {
+                                android.widget.Toast.makeText(context, "Choose a future date and time.", android.widget.Toast.LENGTH_LONG).show()
+                            } else {
+                                android.app.AlertDialog.Builder(context)
+                                    .setTitle("Reminder name")
+                                    .setMessage("A reminder alarm will be created for %s.".format(
+                                        SimpleDateFormat("EEE, d MMM · hh:mm a", Locale.getDefault()).format(reminderTime.time)))
+                                    .setPositiveButton("Continue") { _, _ ->
+                                        val input = android.widget.EditText(context).apply { hint = "e.g. Submit assignment" }
+                                        android.app.AlertDialog.Builder(context)
+                                            .setTitle("What should WakeVoice remind you about?")
+                                            .setView(input)
+                                            .setPositiveButton("Save reminder") { _, _ ->
+                                                val title = input.text.toString().trim().ifBlank { "Personal reminder" }
+                                                val reminder = AlarmItem(
+                                                    id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+                                                    hour = hour, minute = minute, label = title,
+                                                    message = "Reminder: $title.",
+                                                    category = "Reminder", speakingStyle = "Calm",
+                                                    repeatDays = emptyList()
+                                                )
+                                                val saved = alarms + reminder
+                                                store.save(saved)
+                                                scheduler.schedule(reminder)
+                                                alarms = saved.sortedBy { it.hour * 60 + it.minute }
+                                                android.widget.Toast.makeText(context, "Reminder alarm saved.", android.widget.Toast.LENGTH_SHORT).show()
+                                            }.setNegativeButton("Cancel", null).show()
+                                    }.setNegativeButton("Cancel", null).show()
+                            }
+                        }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), false).show()
+                    }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
+                }) { Text("Create reminder") }
                 TextButton(onClick = { showWeatherDialog = true; weatherStatus = "" }) { Text("Weather briefing") }
                 TextButton(onClick = { SpeechController.speak(context, "Hello! This is WakeVoice. Your voice reminder is working.") }) { Text("Test voice") }
             }
