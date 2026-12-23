@@ -94,6 +94,7 @@ private fun WakeVoiceApp() {
                                         (if (alarm.recordingPath != null) " • My voice" else "") +
                                         (if (alarm.vibrationEnabled) " • " + alarm.vibrationPattern + " vibration" else "") +
                                         (if (alarm.gradualVolumeEnabled) " • Gradual volume" else "") +
+                                        (if (alarm.flashlightEnabled) " • Flashlight" else "") +
                                         " • Snooze " + alarm.snoozeMinutes + "m",
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                 }
@@ -159,6 +160,12 @@ private fun CreateAlarmDialog(
     var vibrationPattern by remember(existing?.id) { mutableStateOf(existing?.vibrationPattern ?: "Standard") }
     var showVibrationPatterns by remember { mutableStateOf(false) }
     var gradualVolume by remember(existing?.id) { mutableStateOf(existing?.gradualVolumeEnabled ?: false) }
+    var flashlight by remember(existing?.id) { mutableStateOf(existing?.flashlightEnabled ?: false) }
+    var flashlightPermissionMessage by remember { mutableStateOf("") }
+    val flashlightPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        flashlight = granted
+        flashlightPermissionMessage = if (granted) "Flashlight alert enabled for this alarm." else "Camera permission was not granted; flashlight alert remains off."
+    }
     var ringtoneUri by remember(existing?.id) { mutableStateOf(existing?.ringtoneUri) }
     var snoozeText by remember(existing?.id) { mutableStateOf((existing?.snoozeMinutes ?: 5).toString()) }
     var recordingPath by remember(existing?.id) { mutableStateOf(existing?.recordingPath) }
@@ -227,6 +234,18 @@ private fun CreateAlarmDialog(
                     }
                     Switch(checked = gradualVolume, onCheckedChange = { gradualVolume = it })
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Flashlight alert")
+                        Text("Blink the phone flash while ringing (if available)", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = flashlight, onCheckedChange = { enabled ->
+                        if (!enabled) flashlight = false
+                        else if (context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) flashlight = true
+                        else flashlightPermission.launch(Manifest.permission.CAMERA)
+                    })
+                }
+                if (flashlightPermissionMessage.isNotBlank()) Text(flashlightPermissionMessage, style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = {
                     val pick = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                         putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
@@ -279,7 +298,7 @@ private fun CreateAlarmDialog(
                     speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri,
                     snoozeMinutes = (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30),
                     recordingPath = recordingPath, vibrationEnabled = vibration, vibrationPattern = vibrationPattern,
-                    gradualVolumeEnabled = gradualVolume
+                    gradualVolumeEnabled = gradualVolume, flashlightEnabled = flashlight
                 )
                 onSave(alarm)
             }) { Text(if (existing == null) "Save alarm" else "Save changes") }
