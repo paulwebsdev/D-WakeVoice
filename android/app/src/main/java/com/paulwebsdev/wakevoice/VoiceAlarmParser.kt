@@ -21,9 +21,15 @@ object VoiceAlarmParser {
         var hour = time.groupValues[1].toIntOrNull() ?: return null
         val minute = time.groupValues[2].ifBlank { "0" }.toIntOrNull() ?: return null
         val meridiem = time.groupValues[3]
-        if (hour !in 1..12 || minute !in 0..59) return null
-        if (meridiem == "pm" && hour < 12) hour += 12
-        if (meridiem == "am" && hour == 12) hour = 0
+        if (minute !in 0..59) return null
+        if (meridiem.isBlank()) {
+            // Without AM/PM, accept both 12-hour shorthand and explicit 24-hour times.
+            if (hour !in 0..23) return null
+        } else {
+            if (hour !in 1..12) return null
+            if (meridiem == "pm" && hour < 12) hour += 12
+            if (meridiem == "am" && hour == 12) hour = 0
+        }
 
         val dayMap = mapOf(
             "monday" to Calendar.MONDAY, "tuesday" to Calendar.TUESDAY,
