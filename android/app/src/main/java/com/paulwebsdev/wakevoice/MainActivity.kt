@@ -199,6 +199,8 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
             DeviceReadinessCard()
+            Spacer(Modifier.height(10.dp))
+            AppUpdateCard()
             Spacer(Modifier.height(22.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
@@ -828,4 +830,55 @@ internal fun nextAlarmTime(alarm: AlarmItem, nowMillis: Long): Calendar? {
         if (day.get(Calendar.DAY_OF_WEEK) in alarm.repeatDays && day.timeInMillis > nowMillis) return day
     }
     return null
+}
+
+
+@Composable
+private fun AppUpdateCard() {
+    val context = LocalContext.current
+    var checking by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Check whether a newer WakeVoice version is available.") }
+    var update by remember { mutableStateOf<WakeVoiceUpdate?>(null) }
+    var checked by remember { mutableStateOf(false) }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("App updates", style = MaterialTheme.typography.titleMedium)
+            Text(status, style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    enabled = !checking,
+                    onClick = {
+                        checking = true
+                        status = "Checking for updates…"
+                        AppUpdateManager.check(context) { result ->
+                            checking = false
+                            checked = true
+                            result.onSuccess { available ->
+                                update = available
+                                status = if (available == null) "You're using the latest available version." else
+                                    "WakeVoice ${available.versionName} is available. Your alarms and recordings stay on this device."
+                            }.onFailure { error ->
+                                status = error.message ?: "Couldn't check for updates. Please try again later."
+                            }
+                        }
+                    }
+                ) { Text(if (checking) "Checking…" else "Check for updates") }
+                if (update != null) {
+                    Button(onClick = {
+                        runCatching { AppUpdateManager.download(context, update!!) }
+                            .onSuccess {
+                                status = "Update downloading. When it finishes, tap the download notification to install it."
+                                update = null
+                            }
+                            .onFailure { status = it.message ?: "Download could not start." }
+                    }) { Text("Download update") }
+                }
+            }
+            if (checked && update == null) {
+                Text("Updates are delivered as signed Android installers. Keep WakeVoice installed when applying an update.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
