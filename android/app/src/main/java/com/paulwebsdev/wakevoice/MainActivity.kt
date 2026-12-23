@@ -11,6 +11,7 @@ import android.net.Uri
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.app.AlarmManager
+import android.app.NotificationManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -529,6 +530,8 @@ private fun DeviceReadinessCard() {
     val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     val exactAlarmsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+    val fullScreenAllowed = Build.VERSION.SDK_INT < 34 ||
+        context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
     val powerManager = remember { context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager }
     val batteryUnrestricted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
         powerManager.isIgnoringBatteryOptimizations(context.packageName)
@@ -552,6 +555,8 @@ private fun DeviceReadinessCard() {
                 style = MaterialTheme.typography.bodySmall)
             ReadinessLine("Notifications", notificationsAllowed, if (notificationsAllowed) "Allowed" else "Not allowed")
             ReadinessLine("Exact alarms", exactAlarmsAllowed, if (exactAlarmsAllowed) "Available" else "Needs permission")
+            ReadinessLine("Full-screen alerts", fullScreenAllowed,
+                if (fullScreenAllowed) "Available" else "Needs access on Android 14+")
             ReadinessLine("Battery optimisation", batteryUnrestricted,
                 if (batteryUnrestricted) "Unrestricted" else "May delay alarms on some phones")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -569,7 +574,16 @@ private fun DeviceReadinessCard() {
                     runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
                 }, modifier = Modifier.weight(1f)) { Text("Battery settings") }
             }
-            Text("For best reliability, allow notifications and exact alarms. If your phone delays alarms, review its battery and background-app settings. WakeVoice cannot turn on a completely powered-off phone.",
+            if (Build.VERSION.SDK_INT >= 34 && !fullScreenAllowed) {
+                OutlinedButton(onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                            data = Uri.parse("package:" + context.packageName)
+                        })
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Enable full-screen alarm alerts") }
+            }
+            Text("For best reliability, allow notifications, exact alarms and full-screen alerts. If your phone delays alarms, review its battery and background-app settings. WakeVoice cannot turn on a completely powered-off phone.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
