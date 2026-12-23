@@ -46,7 +46,7 @@ class RingingActivity : ComponentActivity() {
                         }
                         Spacer(Modifier.height(12.dp))
                         OutlinedButton(onClick = {
-                            AlarmPlaybackService.stop(this@RingingActivity)
+                            AlarmPlaybackService.snooze(this@RingingActivity)
                             finish()
                         }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp)) {
                             Text("Snooze 5 minutes", color = Color.White)
