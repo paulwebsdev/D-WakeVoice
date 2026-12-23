@@ -27,7 +27,7 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 - [x] Run Android CI: unit tests and debug APK assembly passed for commit `7dc96f30`; rerun required for the newer vibration-pattern commits.
 - [ ] Review alarm scheduling, repeating alarms, snooze, notification actions and playback resource cleanup.
 - [ ] Verify microphone permission, recording cancellation, preview, replacement and deletion paths.
-- [ ] Add regression tests for scheduling calculations, repeat-day selection, persistence defaults and alarm settings.
+- [x] Add regression tests for next-alarm calculations (one-time and weekly repeat); broader scheduling and persistence regression coverage remains.
 - [ ] Produce a fresh debug APK artifact only after CI succeeds.
 
 ### B. Complete alarm experience
@@ -47,17 +47,17 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 - [ ] Verify that recording playback and TTS fallback never overlap.
 
 ### D. Smart features
-- [ ] Add optional spoken daily motivational messages.
+- [x] Add an on-demand spoken motivation feature; scheduled daily delivery remains to be implemented.
 - [ ] Add optional spoken weather only when the user grants location permission or chooses a location; provide a clear offline fallback.
-- [ ] Add countdown/next-alarm information.
+- [x] Add a live next-alarm summary and countdown to the Android dashboard.
 - [ ] Add voice-command alarm creation only with explicit confirmation before saving or changing an alarm.
 - [ ] Do not make network features a dependency for alarms.
 
 ### E. Design and web companion
-- [ ] Polish dashboard, alarm editor, onboarding and empty states.
+- [x] Add persistent light/dark theme switching and improve the Android dashboard with a live next-alarm summary. Further editor/onboarding/empty-state polish remains.
 - [ ] Add consistent WakeVoice icon/branding and light/dark theme support.
 - [x] Add PWA manifest, app icon, service-worker caching and conditional install prompt for the web companion shell.
-- [ ] Improve web companion usability and complete installability checks on target browsers.
+- [x] Improve web companion next-up calculation and visibly explain browser alarm limitations. Installability checks on target browsers remain.
 - [ ] Clearly label browser alarms as best-effort and keep Android as the reliable alarm surface.
 
 ### F. Privacy, device testing and release
@@ -79,4 +79,15 @@ WakeVoice is ready for a public beta only when:
 5. Privacy disclosures and release branding are present.
 
 ## Current verification status
-Android CI passed for workflow run #104, including unit tests, debug APK assembly and artifact upload. The gradual-volume feature is included in that build. Flashlight alerts and the enhanced ringing-screen controls were added afterward and require a fresh CI run. Physical-device testing has not been confirmed. Do not describe the current prototype as release-ready until the definition of done is met.
+Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK assembly and artifact upload for flashlight alerts and enhanced ringing-screen controls. Additional dashboard, theme, next-alarm calculation, regression-test and web-companion changes have since been committed; their latest CI run must pass before they are considered verified. Physical-device testing has not been confirmed. Do not describe the current prototype as release-ready until the definition of done is met.
+
+
+## Recent implementation batch (December 23, 2026)
+- [x] Persistent Android light/dark theme toggle.
+- [x] Android live clock and next-alarm countdown.
+- [x] On-demand spoken motivational messages (not an automatically scheduled daily announcement).
+- [x] Regression tests for one-time and weekly next-alarm calculations.
+- [x] Web companion now calculates the actual next occurrence instead of simply choosing the earliest clock time.
+- [x] Web companion displays a clear best-effort browser alarm notice.
+- [ ] Await CI for the newest commits and inspect any failures.
+- [ ] Verify Render's automatic deployment of the latest web changes.
