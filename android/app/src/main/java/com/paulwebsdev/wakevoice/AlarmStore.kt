@@ -24,7 +24,8 @@ class AlarmStore(context: Context) {
                     item.optString("ringtoneUri", "").takeIf { it.isNotBlank() },
                     item.optInt("snoozeMinutes", 5).coerceIn(1, 30),
                     item.optString("recordingPath", "").takeIf { it.isNotBlank() },
-                    item.optBoolean("vibrationEnabled", true))
+                    item.optBoolean("vibrationEnabled", true),
+                    item.optString("vibrationPattern", "Standard"))
             }
         }.getOrDefault(emptyList()).sortedBy { it.hour * 60 + it.minute }
     }
@@ -38,6 +39,7 @@ class AlarmStore(context: Context) {
             put("category", alarm.category); put("speakingStyle", alarm.speakingStyle); put("soundEnabled", alarm.soundEnabled)
             put("ringtoneUri", alarm.ringtoneUri ?: ""); put("snoozeMinutes", alarm.snoozeMinutes.coerceIn(1, 30))
             put("recordingPath", alarm.recordingPath ?: ""); put("vibrationEnabled", alarm.vibrationEnabled)
+            put("vibrationPattern", alarm.vibrationPattern)
         }) }
         prefs.edit().putString("items", array.toString()).apply()
     }
