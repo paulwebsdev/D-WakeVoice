@@ -1,82 +1,156 @@
 package com.paulwebsdev.wakevoice
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.app.Service
+import android.app.*
 import android.content.Context
 import android.content.Intent
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.IBinder
 import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
 class AlarmPlaybackService : Service() {
     private var tts: TextToSpeech? = null
+    private var ringtone: Ringtone? = null
+    private var message: String = "Wake up!"
+    private var alarmId: Int = -1
+    private var soundEnabled: Boolean = true
     private val channelId = "wakevoice_alarm_playback"
 
     override fun onCreate() { super.onCreate(); createChannel() }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { stopPlayback(); return START_NOT_STICKY }
-        val message = intent?.getStringExtra(EXTRA_MESSAGE).orEmpty()
-        if (message.isBlank()) { stopSelf(startId); return START_NOT_STICKY }
-        startForeground(NOTIFICATION_ID, buildNotification(message))
-        tts?.stop(); tts?.shutdown()
-        tts = TextToSpeech(applicationContext) { status ->
-            val engine = tts ?: return@TextToSpeech
-            if (status != TextToSpeech.SUCCESS) { stopPlayback(); return@TextToSpeech }
-            engine.language = Locale.getDefault()
-            engine.setSpeechRate(0.95f); engine.setPitch(1.0f)
-            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) = Unit
-                override fun onDone(utteranceId: String?) { stopPlayback() }
-                @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) { stopPlayback() }
-                override fun onError(utteranceId: String?, errorCode: Int) { stopPlayback() }
-            })
-            engine.speak(message, TextToSpeech.QUEUE_FLUSH, null, "wakevoice-alarm-$startId")
+        when (intent?.action) {
+            ACTION_STOP -> { stopPlayback(); return START_NOT_STICKY }
+            ACTION_SNOOZE -> { scheduleSnooze(); stopPlayback(); return START_NOT_STICKY }
         }
+        message = intent?.getStringExtra(EXTRA_MESSAGE) ?: message
+        alarmId = intent?.getIntExtra(EXTRA_ALARM_ID, -1) ?: -1
+        soundEnabled = intent?.getBooleanExtra(EXTRA_SOUND_ENABLED, true) ?: true
+        startForeground(NOTIFICATION_ID, buildNotification())
+        showAlarmScreen()
+        if (soundEnabled) startRingtone()
+        speak()
         return START_NOT_STICKY
-    }
-
-    private fun buildNotification(message: String): Notification {
-        val stopIntent = PendingIntent.getService(this, 9001,
-            Intent(this, AlarmPlaybackService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channelId)
-            else @Suppress("DEPRECATION") Notification.Builder(this)
-        return builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("WakeVoice alarm").setContentText(message.take(100))
-            .setCategory(Notification.CATEGORY_ALARM).setOngoing(true)
-            .addAction(android.R.drawable.ic_media_pause, "Stop", stopIntent).build()
     }
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(NotificationChannel(channelId, "Alarm playback",
-                NotificationManager.IMPORTANCE_HIGH).apply { description = "Active spoken WakeVoice alarms"; setSound(null, null) })
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(NotificationChannel(channelId, "WakeVoice alarms", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Active voice alarms and controls"
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(null, null)
+            })
         }
     }
 
+    private fun buildNotification(): Notification {
+        val stop = PendingIntent.getBroadcast(this, 9001,
+            Intent(this, AlarmActionReceiver::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val snooze = PendingIntent.getBroadcast(this, 9002,
+            Intent(this, AlarmActionReceiver::class.java).setAction(ACTION_SNOOZE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val screen = PendingIntent.getActivity(this, 9003,
+            Intent(this, RingingActivity::class.java).putExtra(EXTRA_MESSAGE, message)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channelId)
+            else @Suppress("DEPRECATION") Notification.Builder(this)
+        return builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("WakeVoice alarm").setContentText(message.take(120))
+            .setCategory(Notification.CATEGORY_ALARM).setOngoing(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC).setFullScreenIntent(screen, true)
+            .addAction(android.R.drawable.ic_media_pause, "Snooze 5 min", snooze)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Dismiss", stop).build()
+    }
+
+    private fun showAlarmScreen() {
+        runCatching { startActivity(Intent(this, RingingActivity::class.java).putExtra(EXTRA_MESSAGE, message)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }
+    }
+
+    private fun startRingtone() {
+        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        runCatching {
+            ringtone = RingtoneManager.getRingtone(applicationContext, uri)?.also {
+                if (Build.VERSION.SDK_INT >= 28) it.isLooping = true
+                it.play()
+            }
+        }
+    }
+
+    private fun speak() {
+        tts?.stop(); tts?.shutdown()
+        tts = TextToSpeech(applicationContext) { status ->
+            val engine = tts ?: return@TextToSpeech
+            if (status == TextToSpeech.SUCCESS) {
+                engine.language = Locale.getDefault()
+                engine.setSpeechRate(0.95f)
+                engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) = Unit
+                    override fun onDone(utteranceId: String?) {
+                        if (tts === engine && !isFinishing()) engine.speak(message, TextToSpeech.QUEUE_ADD, null, "wakevoice-again")
+                    }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { }
+                    override fun onError(utteranceId: String?, errorCode: Int) { }
+                })
+                engine.speak(message, TextToSpeech.QUEUE_FLUSH, null, "wakevoice-first")
+            } else stopPlayback()
+        }
+    }
+
+    private fun isFinishing() = tts == null
+
+    private fun scheduleSnooze() {
+        val next = Intent(this, AlarmPlaybackService::class.java).apply {
+            action = ACTION_START
+            putExtra(EXTRA_MESSAGE, message)
+            putExtra(EXTRA_ALARM_ID, alarmId)
+            putExtra(EXTRA_SOUND_ENABLED, soundEnabled)
+        }
+        val pending = PendingIntent.getForegroundService(this, 9010, next,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val manager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 5 * 60 * 1000L, pending)
+    }
+
     private fun stopPlayback() {
+        ringtone?.stop(); ringtone = null
         tts?.stop(); tts?.shutdown(); tts = null
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
-    override fun onDestroy() { tts?.stop(); tts?.shutdown(); tts = null; super.onDestroy() }
+    override fun onDestroy() { ringtone?.stop(); tts?.stop(); tts?.shutdown(); tts = null; super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
         const val EXTRA_MESSAGE = "spoken_message"
+        const val EXTRA_ALARM_ID = "alarm_id"
+        const val EXTRA_SOUND_ENABLED = "sound_enabled"
+        const val ACTION_START = "com.paulwebsdev.wakevoice.START_ALARM"
         const val ACTION_STOP = "com.paulwebsdev.wakevoice.STOP_ALARM"
+        const val ACTION_SNOOZE = "com.paulwebsdev.wakevoice.SNOOZE_ALARM"
         private const val NOTIFICATION_ID = 4102
-        fun start(context: Context, message: String) {
-            val intent = Intent(context, AlarmPlaybackService::class.java).putExtra(EXTRA_MESSAGE, message)
+        fun start(context: Context, message: String, alarmId: Int = -1, soundEnabled: Boolean = true) {
+            val intent = Intent(context, AlarmPlaybackService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_MESSAGE, message)
+                putExtra(EXTRA_ALARM_ID, alarmId)
+                putExtra(EXTRA_SOUND_ENABLED, soundEnabled)
+            }
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+        }
+        fun stop(context: Context) {
+            context.startService(Intent(context, AlarmPlaybackService::class.java).setAction(ACTION_STOP))
+        }
+        fun snooze(context: Context) {
+            context.startService(Intent(context, AlarmPlaybackService::class.java).setAction(ACTION_SNOOZE))
         }
     }
 }
