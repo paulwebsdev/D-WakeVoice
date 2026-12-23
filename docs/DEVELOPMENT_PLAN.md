@@ -35,9 +35,9 @@ Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with 
 - [x] Add per-alarm vibration on/off control with repeating vibration while ringing.
 - [x] Add selectable vibration patterns (Standard, Pulse and Heartbeat).
 - [x] Add optional gradual volume ramp over approximately 30 seconds (per alarm; disabled by default).
-- [ ] Add optional flashlight alert with permission/device capability checks and user-controlled opt-in.
-- [ ] Improve alarm screen themes, accessibility, large touch targets and visual feedback.
-- [ ] Improve snooze controls and make active alarm state clear.
+- [x] Add optional flashlight alert with runtime camera permission, flash capability checks, opt-in and automatic shutdown on stop/snooze. Physical-device validation remains outstanding.
+- [x] Improve ringing screen hierarchy, high-contrast text and large touch targets; add adjustable snooze duration (1–30 minutes) directly on the ringing screen.
+- [x] Improve snooze controls and make active alarm state clear, including per-ring minute adjustment and clear ringing status.
 - [ ] Keep every enhancement optional and avoid changing existing alarms unexpectedly.
 
 ### C. Voice Studio
@@ -79,4 +79,4 @@ WakeVoice is ready for a public beta only when:
 5. Privacy disclosures and release branding are present.
 
 ## Current verification status
-Android CI passed for commit `123e804` (unit tests, debug APK assembly and artifact upload). A fresh debug APK artifact is available from workflow run #96. Gradual volume has been implemented in the current batch and requires its own CI run. Physical-device testing has not been confirmed. Do not describe the current prototype as release-ready until the definition of done is met.
+Android CI passed for workflow run #104, including unit tests, debug APK assembly and artifact upload. The gradual-volume feature is included in that build. Flashlight alerts and the enhanced ringing-screen controls were added afterward and require a fresh CI run. Physical-device testing has not been confirmed. Do not describe the current prototype as release-ready until the definition of done is met.
