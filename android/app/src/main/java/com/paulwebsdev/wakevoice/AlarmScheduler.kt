@@ -10,15 +10,23 @@ import java.util.Calendar
 class AlarmScheduler(private val context: Context) {
     fun schedule(alarm: AlarmItem) {
         if (!alarm.enabled) return
-        val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, alarm.hour); set(Calendar.MINUTE, alarm.minute)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        val calendar = Calendar.getInstance()
+        val exactDate = alarm.scheduledAtMillis
+        if (exactDate != null) {
+            if (exactDate <= System.currentTimeMillis()) return
+            calendar.timeInMillis = exactDate
+        } else {
+            calendar.set(Calendar.HOUR_OF_DAY, alarm.hour)
+            calendar.set(Calendar.MINUTE, alarm.minute)
+            calendar.set(Calendar.SECOND, 0)
+            calendar.set(Calendar.MILLISECOND, 0)
             if (alarm.repeatDays.isEmpty()) {
-                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+                if (calendar.timeInMillis <= System.currentTimeMillis()) calendar.add(Calendar.DAY_OF_YEAR, 1)
             } else {
                 var attempts = 0
-                while (get(Calendar.DAY_OF_WEEK) !in alarm.repeatDays || timeInMillis <= System.currentTimeMillis()) {
-                    add(Calendar.DAY_OF_YEAR, 1); attempts++
+                while (calendar.get(Calendar.DAY_OF_WEEK) !in alarm.repeatDays || calendar.timeInMillis <= System.currentTimeMillis()) {
+                    calendar.add(Calendar.DAY_OF_YEAR, 1)
+                    attempts++
                     if (attempts > 8) break
                 }
             }
