@@ -1,55 +1,77 @@
-# WakeVoice — Development Plan
+# WakeVoice — Unified Release Goal
 
-## Batch 1 — Foundation
-- [x] Product direction, repository structure and Android Compose scaffold.
-- [x] Baseline Android CI build and unit tests passed.
-- [ ] Physical-device smoke test.
+## Goal
+Deliver WakeVoice as a polished, dependable Android-first voice alarm app, with the web companion as a secondary management and preview experience. All remaining work belongs to this one release goal; batches are implementation checkpoints, not separate product goals.
 
-## Batch 2 — Android UI and alarm management
-- [x] Home dashboard, clock/date, alarm list and create flow.
-- [x] Local alarm model and SharedPreferences/JSON persistence.
-- [x] Create, edit name/time/message, delete and enable/disable alarms.
-- [x] Weekly repeat-day settings, categories and message variants.
+## Product rules
+- Android is the authoritative alarm experience and must work offline.
+- Never promise that a browser alarm will fire while its browser is closed.
+- A normal Android app cannot power on a fully powered-off phone; scheduled power-on is firmware-controlled and remains out of scope.
+- Keep personal voice recordings on-device unless the user explicitly enables a future sync feature.
+- Do not treat the prototype as dependable for critical alarms until real-device tests pass.
 
-## Batch 3 — Voice studio
-- [x] Android TextToSpeech test-voice action.
-- [x] Installed voice selection and preview.
-- [x] Saved speech-speed preferences and speaking-style presets.
-- [x] Optional on-device voice recording for an alarm.
-- [x] Preview and playback of a personal recording; recording stays in app-private storage.
-- [ ] Complete voice-engine and recorder lifecycle verification on devices.
+## Existing implementation
+- [x] Multiple alarms, create/edit/delete, enable/disable and weekly repeat days.
+- [x] Custom labels, spoken messages, random message variants and categories.
+- [x] Installed Android TTS voice selection, preview and speed preference.
+- [x] Speaking-style presets and optional personal voice recording.
+- [x] Per-alarm ringtone, sound toggle and configurable 1–30 minute snooze.
+- [x] Snooze/dismiss controls, full-screen ringing activity and ongoing notification.
+- [x] Alarm restore after reboot, time/timezone changes, app update and exact-alarm permission changes.
+- [x] Local-first Android persistence and responsive web companion.
+- [x] Android CI workflow that runs unit tests, assembles a debug APK and uploads it as an artifact.
 
-## Batch 4 — Ringtones and snooze
-- [x] Device alarm sound toggle.
-- [x] Per-alarm system ringtone picker.
-- [x] Configurable snooze from 1–30 minutes.
-- [x] Snooze and dismiss from the ringing screen and notification.
+## Remaining work — one release goal
 
-## Batch 5 — Alarm reliability
-- [x] AlarmManager scheduling and exact-alarm fallback.
-- [x] Repeating alarm rescheduling.
-- [x] Restore after reboot, clock/timezone changes, app update and exact-alarm permission changes.
-- [x] Foreground alarm playback service and bounded wake lock.
-- [x] High-priority notification with snooze/dismiss actions.
-- [x] Full-screen ringing activity and lock-screen display flags.
-- [x] Notification permission request and exact-alarm settings onboarding.
-- [ ] Validate behavior on physical devices, Doze and OEM battery restrictions.
-- [ ] Confirm Android 14+ full-screen intent access and notification settings.
+### A. Build health and correctness
+- [ ] Run the latest Android CI workflow and fix every compile/test failure.
+- [ ] Review alarm scheduling, repeating alarms, snooze, notification actions and playback resource cleanup.
+- [ ] Verify microphone permission, recording cancellation, preview, replacement and deletion paths.
+- [ ] Add regression tests for scheduling calculations, repeat-day selection, persistence defaults and alarm settings.
+- [ ] Produce a fresh debug APK artifact only after CI succeeds.
 
-## Batch 6 — Web companion
-- [x] Responsive web dashboard and alarm CRUD.
-- [x] Browser speech voice preview and local browser storage.
-- [x] Render static-site deployment.
-- [ ] Optional PWA enhancements; browser alarms remain best-effort only.
+### B. Complete alarm experience
+- [ ] Add configurable gradual volume ramp with safe defaults.
+- [ ] Add optional vibration and selectable vibration patterns.
+- [ ] Add optional flashlight alert with permission/device capability checks and user-controlled opt-in.
+- [ ] Improve alarm screen themes, accessibility, large touch targets and visual feedback.
+- [ ] Improve snooze controls and make active alarm state clear.
+- [ ] Keep every enhancement optional and avoid changing existing alarms unexpectedly.
 
-## Batch 7 — Verification and release
-- [x] Initial unit tests for time formatting, repeat detection and message variants.
-- [x] Tests for recording references and custom snooze values.
-- [ ] Run CI against the latest personal-recording implementation and confirm APK artifact.
-- [ ] Physical-device testing, accessibility and performance review.
-- [ ] App icon, onboarding, privacy disclosures, signing and distribution.
+### C. Voice Studio
+- [ ] Improve recording library management and allow users to preview, rename, replace and remove recordings safely.
+- [ ] Make voice and speech preferences easier to understand.
+- [ ] Add per-alarm voice assignment only where Android TTS/recording behavior can be supported reliably.
+- [ ] Verify that recording playback and TTS fallback never overlap.
 
-## Batch 8 — Optional accounts and sync
-- [ ] Consider cloud sync only after the offline Android experience is reliable.
+### D. Smart features
+- [ ] Add optional spoken daily motivational messages.
+- [ ] Add optional spoken weather only when the user grants location permission or chooses a location; provide a clear offline fallback.
+- [ ] Add countdown/next-alarm information.
+- [ ] Add voice-command alarm creation only with explicit confirmation before saving or changing an alarm.
+- [ ] Do not make network features a dependency for alarms.
 
-> Important: WakeVoice is an early prototype. A previous Android CI build passed tests and APK assembly, but the newest personal-recording and alarm-recovery changes still require a fresh successful CI run and physical-device testing. Alarm reliability varies by Android version and manufacturer. Do not rely on this prototype for critical alarms until those tests pass. The web companion stores data in browser localStorage and cannot guarantee alarms while the browser is closed.
+### E. Design and web companion
+- [ ] Polish dashboard, alarm editor, onboarding and empty states.
+- [ ] Add consistent WakeVoice icon/branding and light/dark theme support.
+- [ ] Improve web companion usability and PWA installability where supported.
+- [ ] Clearly label browser alarms as best-effort and keep Android as the reliable alarm surface.
+
+### F. Privacy, device testing and release
+- [ ] Add a plain-language privacy notice describing local alarm data and on-device voice recordings.
+- [ ] Test on a physical Android phone: locked screen, Doze/battery saver, reboot, time change, repeating alarms, snooze, dismiss, microphone and ringtone.
+- [ ] Check Android 13+ notification permission and Android 14+ full-screen intent behavior.
+- [ ] Add app icon, release signing instructions and versioning.
+- [ ] Prepare Play Store listing assets and release checklist.
+- [ ] Keep cloud sync optional and defer it until local reliability is proven.
+
+## Definition of done
+WakeVoice is ready for a public beta only when:
+1. Latest CI passes unit tests and APK assembly.
+2. A fresh APK is available and installs on the target phone.
+3. Core alarm flows pass physical-device testing, including locked-screen delivery, repeat, snooze, dismiss and reboot restoration.
+4. Permissions and battery restrictions are explained clearly.
+5. Privacy disclosures and release branding are present.
+
+## Current verification status
+The repository has a previous successful Android build, but the latest personal-recording and unified-editor changes still need a fresh CI run. Physical-device testing has not been confirmed. Do not describe the current prototype as release-ready until the definition of done is met.
