@@ -157,7 +157,6 @@ private fun CreateAlarmDialog(
     var vibration by remember(existing?.id) { mutableStateOf(existing?.vibrationEnabled ?: true) }
     var vibrationPattern by remember(existing?.id) { mutableStateOf(existing?.vibrationPattern ?: "Standard") }
     var showVibrationPatterns by remember { mutableStateOf(false) }
-    var vibrationPattern by remember(existing?.id) { mutableStateOf(existing?.vibrationPattern ?: "Standard") }
     var ringtoneUri by remember(existing?.id) { mutableStateOf(existing?.ringtoneUri) }
     var snoozeText by remember(existing?.id) { mutableStateOf((existing?.snoozeMinutes ?: 5).toString()) }
     var recordingPath by remember(existing?.id) { mutableStateOf(existing?.recordingPath) }
@@ -219,8 +218,6 @@ private fun CreateAlarmDialog(
                         }
                     }
                 }
-                OutlinedTextField(value = vibrationPattern, onValueChange = { vibrationPattern = it },
-                    label = { Text("Vibration pattern: Standard, Pulse or Heartbeat") }, singleLine = true)
                 OutlinedButton(onClick = {
                     val pick = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                         putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
@@ -272,7 +269,7 @@ private fun CreateAlarmDialog(
                     repeatDays = days, messageVariants = variants, category = category,
                     speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri,
                     snoozeMinutes = (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30),
-                    recordingPath = recordingPath, vibrationEnabled = vibration, vibrationPattern = vibrationPattern, vibrationPattern = vibrationPattern.trim().takeIf { it in listOf("Standard", "Pulse", "Heartbeat") } ?: "Standard"
+                    recordingPath = recordingPath, vibrationEnabled = vibration, vibrationPattern = vibrationPattern
                 )
                 onSave(alarm)
             }) { Text(if (existing == null) "Save alarm" else "Save changes") }
