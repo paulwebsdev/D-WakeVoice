@@ -21,6 +21,18 @@ class VoiceAlarmParserTest {
         assertEquals("Morning alarm", draft.label)
     }
 
+    @Test fun parsesExplicit24HourTime() {
+        val draft = VoiceAlarmParser.parse("Set an alarm for 18:30")!!
+        assertEquals(18, draft.hour)
+        assertEquals(30, draft.minute)
+    }
+
+    @Test fun parsesEarlyMorning24HourTime() {
+        val draft = VoiceAlarmParser.parse("Set an alarm at 06:05")!!
+        assertEquals(6, draft.hour)
+        assertEquals(5, draft.minute)
+    }
+
     @Test fun rejectsInvalidTimesAndMissingTime() {
         assertNull(VoiceAlarmParser.parse("Set an alarm for 18:90"))
         assertNull(VoiceAlarmParser.parse("Wake me up tomorrow"))
