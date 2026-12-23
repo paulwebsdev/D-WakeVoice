@@ -51,8 +51,8 @@ jobs:
             --title "WakeVoice direct download (test build)" \
             --notes "Latest automatically built WakeVoice debug APK for direct installation and testing. This is not a Play Store release. Debug signing may change between builds, so installing a newer build may require uninstalling the previous test build first." \
             --prerelease --target "$GITHUB_SHA"
-          gh release upload "$TAG" android/app/build/outputs/apk/debug/app-debug.apk \
-            --clobber --repo "$GITHUB_REPOSITORY" --name WakeVoice.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk WakeVoice.apk
+          gh release upload "$TAG" WakeVoice.apk --clobber --repo "$GITHUB_REPOSITORY"
 
 # The public direct-download asset is a debug/test APK. A permanent signed release
 # still requires the user's private release keystore and signing secrets.
