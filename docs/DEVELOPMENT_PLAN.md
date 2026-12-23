@@ -169,3 +169,10 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [x] Schedule date-specific reminders at their selected timestamp and automatically disable them after they fire.
 - [x] Display the selected date and time on the alarm card and preserve the date when editing the reminder.
 - [ ] Test date-specific reminder delivery, reboot restoration, time-zone changes and past-date handling on physical devices.
+
+
+## Portable alarm backups
+- [x] Android import accepts both native Android alarm JSON arrays and the web companion backup envelope.
+- [x] Web companion import accepts its own backup format and Android alarm JSON exports, translating repeat-day numbering.
+- [x] Android import limits file size and record count and validates times, unique IDs and web repeat-day values.
+- [ ] Verify cross-platform import/export with representative backups from both clients.
