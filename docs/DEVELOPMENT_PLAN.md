@@ -126,3 +126,11 @@ Android CI run #114 passed for commit `04f1bb1`, including unit tests, debug APK
 - [x] Add scheduled daily motivation shortcut: choose a time and create a repeating seven-day alarm with rotating motivational messages.
 - [x] Wrap the dashboard's alarm actions for narrow mobile screens.
 - [ ] CI verification and physical-device testing for these additions remain required.
+
+
+## Personal reminders — implementation update
+- [x] Add a reminder shortcut in the Android dashboard.
+- [x] Let the user enter a reminder title and choose a time.
+- [x] Save reminders as one-time spoken alarms using the existing local AlarmStore and AlarmScheduler.
+- [x] Clarify that the reminder schedules for the next occurrence of the selected clock time; date-specific scheduling is not implemented yet.
+- [ ] Verify on-device delivery, edit/delete behaviour and reboot restoration.
