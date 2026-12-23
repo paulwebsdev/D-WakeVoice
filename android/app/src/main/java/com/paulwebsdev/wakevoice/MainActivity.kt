@@ -47,6 +47,7 @@ private fun WakeVoiceApp() {
     val scheduler = remember { AlarmScheduler(context) }
     var alarms by remember { mutableStateOf(store.getAll()) }
     var showCreate by remember { mutableStateOf(false) }
+    var showVoiceSettings by remember { mutableStateOf(false) }
     val date = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -65,6 +66,7 @@ private fun WakeVoiceApp() {
             Spacer(Modifier.height(22.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("Your alarms", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = { showVoiceSettings = true }) { Text("Voice studio") }
                 TextButton(onClick = { SpeechController.speak(context, "Hello! This is WakeVoice. Your voice reminder is working.") }) { Text("Test voice") }
             }
             if (alarms.isEmpty()) {
@@ -104,6 +106,7 @@ private fun WakeVoiceApp() {
             Button(onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
         }
     }
+    if (showVoiceSettings) VoiceSettingsDialog(onDismiss = { showVoiceSettings = false })
     if (showCreate) {
         CreateAlarmDialog(onDismiss = { showCreate = false }, onSave = { hour, minute, label, message, variants, days, category, style, sound ->
             val alarm = AlarmItem((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), hour, minute,
