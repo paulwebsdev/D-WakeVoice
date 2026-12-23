@@ -44,6 +44,14 @@ class AlarmItemTest {
     }
 
     @Test
+    fun vibrationPatternDefaultsToStandardAndSupportsChoices() {
+        val defaultAlarm = AlarmItem(13, 7, 0, "Wake", "Rise")
+        val pulseAlarm = AlarmItem(14, 7, 0, "Pulse", "Rise", vibrationPattern = "Pulse")
+        assertEquals("Standard", defaultAlarm.vibrationPattern)
+        assertEquals("Pulse", pulseAlarm.vibrationPattern)
+    }
+
+    @Test
     fun supportsCustomSnoozeDuration() {
         val alarm = AlarmItem(10, 8, 0, "Class", "Time for class", snoozeMinutes = 12)
         assertEquals(12, alarm.snoozeMinutes)
