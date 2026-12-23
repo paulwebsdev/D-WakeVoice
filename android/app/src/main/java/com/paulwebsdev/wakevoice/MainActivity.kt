@@ -304,6 +304,7 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
                                     Text(alarm.timeText(), style = MaterialTheme.typography.headlineMedium)
                                     Text(alarm.label, style = MaterialTheme.typography.titleMedium)
                                     Text(alarm.message, style = MaterialTheme.typography.bodyMedium)
+                                    if (alarm.scheduledAtMillis != null) Text("Scheduled: " + SimpleDateFormat("EEE, d MMM yyyy · hh:mm a", Locale.getDefault()).format(Date(alarm.scheduledAtMillis)), style = MaterialTheme.typography.bodySmall)
                                     Text(alarm.category + " • " + alarm.speakingStyle +
                                         (if (alarm.repeats()) " • Repeats weekly" else " • One time") +
                                         (if (alarm.recordingPath != null) " • My voice" else "") +
@@ -714,7 +715,14 @@ private fun CreateAlarmDialog(
                     speakingStyle = style, soundEnabled = sound, ringtoneUri = ringtoneUri,
                     snoozeMinutes = (snoozeText.toIntOrNull() ?: 5).coerceIn(1, 30),
                     recordingPath = recordingPath, vibrationEnabled = vibration, vibrationPattern = vibrationPattern,
-                    gradualVolumeEnabled = gradualVolume, flashlightEnabled = flashlight
+                    gradualVolumeEnabled = gradualVolume, flashlightEnabled = flashlight,
+                    scheduledAtMillis = existing?.scheduledAtMillis?.let { scheduled ->
+                        Calendar.getInstance().apply {
+                            timeInMillis = scheduled
+                            set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute)
+                            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                        }.timeInMillis
+                    }
                 )
                 onSave(alarm)
             }) { Text(if (existing == null) "Save alarm" else "Save changes") }
