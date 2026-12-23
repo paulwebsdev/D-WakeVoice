@@ -69,6 +69,10 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     var voiceDraft by remember { mutableStateOf<VoiceAlarmDraft?>(null) }
     var voiceError by remember { mutableStateOf<String?>(null) }
+    var showWeatherDialog by remember { mutableStateOf(false) }
+    var weatherCity by remember { mutableStateOf(context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE).getString("weather_city", "") ?: "") }
+    var weatherStatus by remember { mutableStateOf("") }
+    var weatherBusy by remember { mutableStateOf(false) }
     val voiceAlarmLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (result.resultCode == android.app.Activity.RESULT_OK && !spoken.isNullOrBlank()) {
@@ -168,6 +172,7 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
                         alarms = updated.sortedBy { it.hour * 60 + it.minute }
                     }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), false).show()
                 }) { Text("Schedule motivation") }
+                TextButton(onClick = { showWeatherDialog = true; weatherStatus = "" }) { Text("Weather briefing") }
                 TextButton(onClick = { SpeechController.speak(context, "Hello! This is WakeVoice. Your voice reminder is working.") }) { Text("Test voice") }
             }
             if (alarms.isEmpty()) {
@@ -213,6 +218,40 @@ private fun WakeVoiceApp(darkMode: Boolean, onToggleDarkMode: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Button(onClick = { editingAlarm = null; showCreate = true }, modifier = Modifier.fillMaxWidth()) { Text("+  Create an alarm") }
         }
+    }
+    if (showWeatherDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!weatherBusy) showWeatherDialog = false },
+            title = { Text("Spoken weather briefing") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Enter a city to hear its current weather. WakeVoice uses an online weather service only when you request a briefing; alarms work offline.")
+                    OutlinedTextField(value = weatherCity, onValueChange = { weatherCity = it },
+                        label = { Text("City (for example, Lagos)") }, singleLine = true)
+                    if (weatherStatus.isNotBlank()) Text(weatherStatus, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                Button(enabled = !weatherBusy && weatherCity.isNotBlank(), onClick = {
+                    weatherBusy = true
+                    weatherStatus = "Getting current weather…"
+                    WeatherAssistant.fetch(weatherCity) { result ->
+                        weatherBusy = false
+                        result.onSuccess { briefing ->
+                            weatherStatus = briefing
+                            context.getSharedPreferences("wakevoice_preferences", android.content.Context.MODE_PRIVATE)
+                                .edit().putString("weather_city", weatherCity.trim()).apply()
+                            SpeechController.speak(context, briefing)
+                        }.onFailure { error ->
+                            weatherStatus = error.message ?: "Weather is unavailable. Check your connection and try again."
+                        }
+                    }
+                }) { Text(if (weatherBusy) "Loading…" else "Speak weather") }
+            },
+            dismissButton = {
+                TextButton(enabled = !weatherBusy, onClick = { showWeatherDialog = false }) { Text("Close") }
+            }
+        )
     }
     if (voiceError != null) {
         AlertDialog(onDismissRequest = { voiceError = null }, title = { Text("Voice command") },
